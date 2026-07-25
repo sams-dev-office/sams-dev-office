@@ -1,0 +1,511 @@
+## ============================================================================
+## TrackFeatures — g15 split from track_builder.gd (FLOOR RULE furniture half).
+## Real gameplay furniture: guardrails (visible fence + invisible wall bodies),
+## ramp wedges, boost pads, slow zones, and the start line. Ramps/pads/zones
+## are REAL trimesh/Area3D bodies (web analytic clamps became physics).
+## All functions STATIC; shared state is passed as TrackBuilder.BuiltTrack.
+## Depends on TrackSurfaces.strip_vert (rail placement) and
+## TrackSurfaces.DECAL_Y (pad/zone/start decal height).
+## ============================================================================
+class_name TrackFeatures
+
+
+# ---------------------------------------------------------------- guardrails --
+
+## Guardrails g5 rework (Sam video: "fences randomly placed"): the VISIBLE
+## fence now hugs the track (w2 + min(shoulder·0.5, 7)) like the reference —
+## tidy parallel lines, never floating mid-field. The INVISIBLE wall
+## colliders stay at the full web shoulder (gameplay identical to web).
+## g15: orchestrator entry point (was _rails).
+static func rails(bt: TrackBuilder.BuiltTrack) -> void:
+	_rail_ring(bt, bt.track.width / 2.0 + minf(bt.track.shoulder * 0.5, 7.0), true)
+	_rail_ring(bt, bt.track.width / 2.0 + bt.track.shoulder, false)
+
+
+static func _rail_ring(bt: TrackBuilder.BuiltTrack, rail_off: float, visible_fence: bool) -> void:
+	var t := bt.track
+	var p := bt.path
+	var rail_c := WebConvert.rgb(bt.pal.rail)
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.3, 1.0, 0.3)
+	var post_mat := StandardMaterial3D.new()
+	post_mat.albedo_color = rail_c
+	post_mesh.material = post_mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = post_mesh
+	var xforms: Array[Transform3D] = []
+	var walls := StaticBody3D.new()
+	walls.name = "RailWalls"
+	bt.root.add_child(walls)
+	var bc: float = t.width / 2.0 + 1.45
+	var w2: float = t.width / 2.0
+	var bridges: Array = t.get("bridges", [])
+	# g46 ROOT CAUSE (Sam ember/pinwheel screenshots — floating rails on
+	# bridges, amber lines exposed on decks, cliff seams at deck edges):
+	#   (1) `p.in_gap()` SKIPPED all rails inside every gap span. Ember's
+	#       gaps ARE the bridge decks (girder-over-lava, no jump:true).
+	#       Road + amber `line`/`edge` are drawn on the deck (no road_filter
+	#       because is_fall=false), but rails vanished — the amber ribbons
+	#       read as "orange bar cladding floating with no posts". Pinwheel
+	#       correctly wants no rails inside its jump:true gap.
+	#   (2) TrackPath._deck_spans() marks a sample as deck only when it
+	#       finds ANOTHER road section >= BRIDGE_VSEP-0.5 m BELOW. On ember
+	#       BOTH t_under and t_over sit on the same 6 m arch (elev knots
+	#       [0.18,3], [0.22,6], [0.28,6.3], [0.3,6], [0.34,3]) — no vertical
+	#       separation, so p.deck[i]=0 across the entire bridge. Rails
+	#       then used off = min(rail_off, lim) ≈ rail_off and sat 8+ m
+	#       OUTSIDE the deck slab — the "floating disconnected" symptom.
+	#   (3) At deck edges, `off` jumped rail_off → min_off in one 2-sample
+	#       step (~8.4 m lateral on ember). Adjacent posts drew a diagonal
+	#       cliff bar — the seam Sam kept flagging.
+	#   (4) g45 tied post lift to (rail_off-off)/clamp_range. Force-set
+	#       off=min_off on decks read as "fully corridor-clamped", so deck
+	#       rails floated 0.6 m above the deck for no reason.
+	# FIX (Approaches A + B combined; contained here because the brief
+	# limits us to track_features.gd + manifest.gd — TrackPath is off-limits):
+	#   - Skip rails only inside JUMP gaps. Girder / bridge gaps keep them.
+	#   - Detect bridge deck LOCALLY as: p.deck[i]==1 (meadow/canyon case)
+	#     OR sample sits inside a non-jump gap (ember gap-under-deck case)
+	#     OR elev > 2 m within 8 % of a bridge t_over (ember arch approach
+	#     and outgress, outside the gap but still on the arch).
+	#   - MIN-clamped 5-tap AVERAGE smoothing on `off`: smoothed value is
+	#     min(raw_off, avg over 5-tap) so rails NEVER get pushed OUTward
+	#     past a corridor-clamp safety (pinwheel), but the deck-edge
+	#     rail_off → min_off cliff becomes a 5-sample S-curve ramp.
+	#   - Lift now tracks CORRIDOR CLAMP only (pinwheel coincident
+	#     crossings); deck samples get lift=0.5 (standard rail height above
+	#     deck surface — no under-road to clear).
+	#   - 30 m distance guard preserved as safety net; with smoothed offs
+	#     it should never fire on continuous rails.
+	var min_off := w2 + 1.6
+	var clamp_range: float = maxf(0.01, rail_off - min_off)
+	for side in [-1.0, 1.0]:
+		var m: int = int(ceil(float(p.n) / 2.0))  # iterations 0..m-1
+		var offs: PackedFloat32Array = PackedFloat32Array()
+		var lifts: PackedFloat32Array = PackedFloat32Array()
+		var skips: PackedByteArray = PackedByteArray()
+		offs.resize(m); lifts.resize(m); skips.resize(m)
+		# Pass 1: raw off + raw lift per iteration index.
+		for k in m:
+			var i := k * 2
+			var tt := float(i) / p.n
+			# g46: distinguish JUMP gaps (skip rails — mid-air void) from
+			# BRIDGE gaps (keep rails — deck+road span the void below).
+			var in_jump := false
+			var in_bridge_gap := false
+			for g in t.gaps:
+				if tt >= g.t0 and tt <= g.t1:
+					if g.get("jump", false):
+						in_jump = true
+					else:
+						in_bridge_gap = true
+			if in_jump:
+				skips[k] = 1
+				offs[k] = min_off
+				lifts[k] = 0.5
+				continue
+			skips[k] = 0
+			# g46: deck detection fallback. p.deck works for meadow/canyon
+			# (t_under low, t_over high). Ember's arches share elevation
+			# with their under-section, so we accept two more signals:
+			# non-jump gap (the visual void under the deck) and proximity
+			# to any t_over with elev > 2 m (arch approach + outgress).
+			var on_deck: bool = p.deck[i] == 1 or in_bridge_gap
+			if not on_deck and not bridges.is_empty() and p.ys[i] - TrackData.BASE_LIFT > 2.0:
+				for b in bridges:
+					var t_over: float = b.get("t_over", -1.0)
+					if t_over < 0.0:
+						continue
+					var d_t: float = absf(fposmod(tt - t_over + 0.5, 1.0) - 0.5)
+					if d_t < 0.08:
+						on_deck = true
+						break
+			var lim: float = (p.safe_l[i] if side > 0.0 else p.safe_r[i]) - 0.3
+			var off_k: float = minf(rail_off, lim)
+			if on_deck:
+				off_k = min_off  # g30 bridges: hug deck edge
+				lifts[k] = 0.5  # g46: standard rail height (no under-road at deck to clear)
+			else:
+				if off_k < min_off:
+					off_k = min_off  # never inside kerb
+				# Continuous lift: 0.5 at full shoulder, 1.1 at max corridor clamp.
+				var clamp_amt: float = clampf((rail_off - off_k) / clamp_range, 0.0, 1.0)
+				lifts[k] = 0.5 + 0.6 * clamp_amt
+			offs[k] = off_k
+		# Pass 2a (g46): MIN-clamped 5-tap AVERAGE smoothing on OFF.
+		# offs_s[k] = min(raw_off[k], avg over 5-tap window). Effect:
+		#   * plain track (all rail_off): avg=rail_off, min unchanged. NOP.
+		#   * pinwheel corridor clamp: raw is already safe_l-smoothed;
+		#     the min-clamp guarantees we never push OUTward past the
+		#     safety, but neighbors of a clamp pull inward slightly.
+		#   * deck edge (ember): 5-sample ramp between rail_off and
+		#     min_off — the diagonal cliff becomes a smooth S-curve.
+		var offs_s: PackedFloat32Array = PackedFloat32Array()
+		offs_s.resize(m)
+		for k in m:
+			if skips[k] == 1:
+				offs_s[k] = offs[k]
+				continue
+			var lo0: int = maxi(0, k - 2)
+			var hi0: int = mini(m - 1, k + 2)
+			var sum := 0.0
+			var cnt := 0
+			for j in range(lo0, hi0 + 1):
+				if skips[j] == 0:
+					sum += offs[j]
+					cnt += 1
+			var avg: float = (sum / float(cnt)) if cnt > 0 else offs[k]
+			offs_s[k] = minf(offs[k], avg)
+		# Pass 2b (kept g45): 5-tap MAX smoothing on LIFTS so the lift-up
+		# ramps gradually into corridor-clamped zones (pinwheel
+		# self-crossings) instead of stepping abruptly. Max-blend keeps
+		# the peak height so the fence still clears the crossing surface.
+		var smoothed: PackedFloat32Array = PackedFloat32Array()
+		smoothed.resize(m)
+		for k in m:
+			var lo: int = maxi(0, k - 2)
+			var hi: int = mini(m - 1, k + 2)
+			var mx: float = 0.5
+			for j in range(lo, hi + 1):
+				if skips[j] == 0 and lifts[j] > mx:
+					mx = lifts[j]
+			smoothed[k] = mx
+		# Pass 3: build posts + bars using smoothed offs + lifts.
+		var prev := Vector3.INF
+		var prev_lift: float = 0.5
+		# g108.1 CLOSE THE RING (Sam: "fences not connected"): the loop below
+		# used to stop at the LAST post — the bar AND the invisible wall from
+		# last post back to FIRST were never emitted, a permanent ~5 m fence
+		# hole near the start line on every runtime-built track (also a
+		# "player cant go over the fences PERIOD" violation). Iterating m+1
+		# with kk = k % m revisits post 0 once, emitting ONLY the closing
+		# bar/wall (the k < m guard keeps the post from doubling). A skip
+		# (jump gap) on either end still breaks the chain — correct.
+		for k in m + 1:
+			var kk := k % m
+			var i := kk * 2
+			if skips[kk] == 1:
+				prev = Vector3.INF
+				continue
+			var post_lift: float = smoothed[kk]
+			var pos := TrackSurfaces.strip_vert(p, i, side * offs_s[kk], 0.0, true, bc)
+			if visible_fence and k < m:
+				xforms.append(Transform3D(Basis.IDENTITY, pos + Vector3(0, post_lift, 0)))
+			# g47 HOUSEKEEPING (Sam: "player cant go over the fences PERIOD"):
+			#   - Invisible collision wall now 5.0 m tall (was 2.2) centered at
+			#     Y=2.5 so it spans from road surface to ~5 m above. No kart
+			#     boost + ramp arc clears this — over-the-fence escapes fixed.
+			#   - Visible bar keeps the 30 m distance guard so no absurd
+			#     diagonal fences render on smoothing outliers, but the
+			#     INVISIBLE collider ignores the guard: wherever there is
+			#     ANY continuous fence intent (not a jump gap), the wall is
+			#     there. Fixes rare over-the-fence escapes on ember arch
+			#     approaches where smoothing produced 30 m+ post spacing.
+			if prev != Vector3.INF:
+				var mid := (prev + pos) / 2.0
+				var d := pos - prev
+				# Bar lift = midpoint of endpoint lifts (relative to base 0.5)
+				var bar_lift: float = (prev_lift + post_lift) * 0.5 - 0.5
+				# Always build the collision wall (invisible, tall).
+				var shape := CollisionShape3D.new()
+				var box := BoxShape3D.new()
+				box.size = Vector3(0.25, 5.0, d.length())
+				shape.shape = box
+				shape.transform = Transform3D(
+						Basis(Vector3.UP, atan2(-d.x, -d.z)), mid + Vector3(0, 2.5 + bar_lift, 0))
+				walls.add_child(shape)
+				# Visible bar mesh — 30 m guard still applies for cosmetic sanity.
+				if visible_fence and prev.distance_to(pos) < 30.0:
+					var bar_basis := Basis.looking_at(d.normalized(), Vector3.UP)
+					for y in [0.55, 0.9]:
+						var bar := MeshInstance3D.new()
+						var bm := BoxMesh.new()
+						bm.size = Vector3(0.14, 0.16, d.length())
+						bm.material = post_mat
+						bar.mesh = bm
+						bar.transform = Transform3D(bar_basis, mid + Vector3(0, y + bar_lift, 0))
+						bt.root.add_child(bar)
+			prev = pos
+			prev_lift = post_lift
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "RailPosts"
+	mmi.multimesh = mm
+	bt.root.add_child(mmi)
+
+
+# --------------------------------------------------------------------- ramps --
+
+## Web ramp wedge port: RW = width·0.8, RL 8, RH 1.7, kerb1 body + white
+## chevrons on the slope; REAL trimesh (launch physics = Phase 2 climb code).
+## g15: orchestrator entry point (was _ramps).
+static func ramps(bt: TrackBuilder.BuiltTrack) -> void:
+	for r in bt.track.ramps:
+		var pt := bt.path.point(r.t + 0.006)
+		var rw: float = bt.track.width * 0.8
+		var prism := PrismMesh.new()
+		# web wedge: RL=8 ALONG travel, RW=width·0.8 across, RH=1.7.
+		# Prism ascends its local +X (the run) -> size.x = 8, size.z = width.
+		prism.size = Vector3(8.0, 1.7, rw)
+		prism.left_to_right = 1.0  # right-angle wedge
+		var body := StaticBody3D.new()
+		body.name = "Ramp"
+		body.add_to_group("surface_road")
+		var mi := MeshInstance3D.new()
+		mi.mesh = prism
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = WebConvert.rgb(bt.pal.kerb1)
+		mi.material_override = mat
+		# prism slope ascends +X; yaw +90° maps that to local -Z = travel
+		# direction (low edge meets the kart, launch lip at the far end)
+		mi.rotation.y = PI / 2
+		body.add_child(mi)
+		var shape := CollisionShape3D.new()
+		shape.shape = prism.create_trimesh_shape()
+		shape.rotation.y = PI / 2
+		body.add_child(shape)
+		for fz in [0.25, 0.55, 0.85]:  # white chevrons lying on the slope
+			var st := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(rw * 0.94, 0.8)
+			var wm := StandardMaterial3D.new()
+			wm.albedo_color = WebConvert.rgb(0xF5F0E6)
+			pm.material = wm
+			st.mesh = pm
+			st.rotation.x = atan2(1.7, 8.0)
+			# body origin sits at ramp center height (base = -0.85 local)
+			st.position = Vector3(0, 1.7 * fz + 0.06 - 0.85, 4.0 - 8.0 * fz)
+			body.add_child(st)
+		# g45 (Sam pinwheel: "ramp looks messy and inside the floor"): match the
+		# road's bank so the ramp bottom edge sits on the actual road surface at
+		# both lateral sides. Without this the ramp's lateral edges dip BELOW
+		# the banked road surface and the wedge appears embedded/half-buried.
+		# Small anti-Z-fight lift (+0.02) so the ramp mesh reads above the road
+		# even on wildly banked corners (speedrome's 1.6× bank_k in particular).
+		var half_w: float = (bt.track.width * 0.8) * 0.5
+		var edge_lift: float = absf(sin(pt.bank)) * half_w
+		body.position = WebConvert.pos(Vector3(pt.x, pt.y, pt.z)) + Vector3(0, 0.85 + edge_lift + 0.02, 0)
+		body.rotation.y = pt.h
+		body.rotation.z = pt.bank  # match road roll
+		bt.root.add_child(body)
+
+
+# ----------------------------------------------------------- pads + zones -----
+
+## g15: orchestrator entry point (was _boost_pads).
+static func boost_pads(bt: TrackBuilder.BuiltTrack) -> void:
+	for pad in bt.track.boost_pads:
+		# g111 (Sam): neon-blue scrolling chevron decals via the shared helper
+		# (see boost_pad_decals below; RaceDirector's GLB path calls it too).
+		# Was 3 flat cyan quads with no actual arrows. Area3D below is unchanged.
+		boost_pad_decals(bt.root, bt.path, float(bt.track.width), pad)
+		# ONE Area3D volume for the whole pad span
+		var mid := bt.path.point(pad.t + pad.len / 2.0)
+		var area := Area3D.new()
+		area.name = "BoostPad"
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(bt.track.width * 0.7, 2.0, pad.len * bt.path.total + 0.5)
+		cs.shape = box
+		area.add_child(cs)
+		area.position = WebConvert.pos(Vector3(mid.x, mid.y + 1.0, mid.z))
+		area.rotation.y = mid.h
+		area.body_entered.connect(func(body: Node3D) -> void:
+			if body is Kart:
+				(body as Kart).pad_zones += 1)
+		area.body_exited.connect(func(body: Node3D) -> void:
+			if body is Kart:
+				(body as Kart).pad_zones -= 1)
+		bt.root.add_child(area)
+
+
+## g111 (Sam): neon-blue scrolling chevron booster shader. Drawn in WORLD space,
+## so arrow direction + scroll come straight from the path tangent — no reliance
+## on web/Godot axis conventions. Additive so it glows on dark asphalt and stays
+## black between arrows (heeds the "additive must fade to black" rule).
+const _BOOST_PAD_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_test_disabled;
+uniform vec3 u_color : source_color;
+uniform float u_energy;
+uniform float u_spacing;
+uniform float u_stroke;
+uniform float u_speed;
+varying vec3 v_local;
+void vertex() {
+	v_local = VERTEX;
+}
+void fragment() {
+	float cx = abs(v_local.x);
+	float coord = v_local.z + cx;
+	float ph = fract((coord - TIME * u_speed) / u_spacing);
+	float m = min(ph, 1.0 - ph) * u_spacing;
+	float line = 1.0 - smoothstep(0.0, u_stroke, m);
+	ALBEDO = u_color * u_energy * line;
+	ALPHA = 1.0;
+}
+"""
+
+
+static var _boost_pad_mat: ShaderMaterial = null
+
+## g111: build the booster material ONCE and reuse it for every pad. A fresh Shader
+## per pad per rebuild exhausted the RID pool under smooth-edit bursts; one cached
+## material (all-constant uniforms + a local-space shader) sidesteps that entirely.
+static func _boost_pad_material() -> ShaderMaterial:
+	if _boost_pad_mat == null:
+		var sh := Shader.new()
+		sh.code = _BOOST_PAD_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.render_priority = 10  # g111.2: draw over the bowed road (depth_test_disabled)
+		m.set_shader_parameter("u_color", WebConvert.rgb(Manifest.FX.boost_pad))
+		m.set_shader_parameter("u_energy", 3.83)
+		m.set_shader_parameter("u_spacing", 4.5)  # metres between chevrons
+		m.set_shader_parameter("u_stroke", 0.6)   # chevron thickness (m)
+		m.set_shader_parameter("u_speed", 8.0)    # forward scroll (m/s, "blazing")
+		_boost_pad_mat = m
+	return _boost_pad_mat
+
+
+## g111 (Sam): neon-blue scrolling chevron boost-pad decals. Shared by boost_pads()
+## (procedural / user tracks) and RaceDirector._spawn_boost_pads() (the 9 GLB maps).
+## g111.4: ONE quad per pad, TURNED TO THE ROAD TANGENT (rotation.y = yaw of the
+## world tangent) so the chevron follows the street / lane. Drawn only on flat,
+## straight pads (banked / sloped / curved ones are skipped — the pad still boosts).
+## Half the road wide. Look knobs live in _boost_pad_material().
+static func boost_pad_decals(parent: Node, path: TrackPath, width: float, pad) -> void:
+	var length_m: float = float(pad.len) * path.total
+	if length_m <= 0.05:
+		return
+	var t0: float = float(pad.t)
+	var plen: float = float(pad.len)
+	# only draw where the road is FLAT + STRAIGHT across the whole pad (3 samples):
+	# a flat quad can't sit right on a banked/sloped/curving section, and a straight
+	# arrow can't follow a bend. Thresholds are easy to tune.
+	for f in [0.15, 0.5, 0.85]:
+		var tt: float = t0 + plen * float(f)
+		var cpt := path.point(tt)
+		var ca := path.point(tt + 0.003)
+		var cb := path.point(tt - 0.003)
+		var cspan: float = maxf((path.world_point(tt + 0.003, 0.0) - path.world_point(tt - 0.003, 0.0)).length(), 0.01)
+		var ccur: float = absf(angle_difference(float(cb.h), float(ca.h))) / cspan
+		var cslp: float = absf(float(ca.y) - float(cb.y)) / cspan
+		if absf(float(cpt.bank)) > 0.08 or ccur > 0.018 or cslp > 0.07:
+			return
+	var tmid: float = t0 + plen * 0.5
+	var pt := path.point(tmid)
+	var a3: Vector3 = path.world_point(tmid + 0.003, 0.0)
+	var b3: Vector3 = path.world_point(tmid - 0.003, 0.0)
+	var fwd: Vector3 = a3 - b3
+	if fwd.length() < 0.0001:
+		return
+	var q := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(width * 0.5, length_m)  # half road wide, whole pad long
+	q.mesh = pm
+	q.material_override = _boost_pad_material()
+	q.position = WebConvert.pos(Vector3(pt.x, pt.y + TrackSurfaces.DECAL_Y, pt.z))
+	q.rotation.y = atan2(fwd.x, fwd.z)  # local +Z = road forward -> chevron follows the lane
+	q.rotation.z = float(pt.bank)
+	parent.add_child(q)
+
+
+## g15: orchestrator entry point (was _slow_zones).
+static func slow_zones(bt: TrackBuilder.BuiltTrack) -> void:
+	for zz in bt.track.slow_zones:
+		var steps: int = maxi(2, roundi((zz.t1 - zz.t0) * 60.0))
+		var tint := WebConvert.rgb(bt.pal.get("water", 0x53B3CB))
+		for s in steps + 1:
+			var pt := bt.path.point(zz.t0 + (zz.t1 - zz.t0) * s / steps)
+			var q := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(bt.track.width, 3.2)
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(tint.r, tint.g, tint.b, 0.6)
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			pm.material = mat
+			q.mesh = pm
+			q.position = WebConvert.pos(Vector3(pt.x, pt.y + TrackSurfaces.DECAL_Y, pt.z))  # g15
+			q.rotation.y = pt.h
+			# g47 HOUSEKEEPING: match road bank (see boost_pads notes).
+			q.rotation.z = pt.bank
+			bt.root.add_child(q)
+		var mid := bt.path.point((zz.t0 + zz.t1) / 2.0)
+		var area := Area3D.new()
+		area.name = "SlowZone"
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(bt.track.width + 4.0, 3.0, (zz.t1 - zz.t0) * bt.path.total + 0.5)
+		cs.shape = box
+		area.add_child(cs)
+		area.position = WebConvert.pos(Vector3(mid.x, mid.y + 1.0, mid.z))
+		area.rotation.y = mid.h
+		area.body_entered.connect(func(body: Node3D) -> void:
+			if body is Kart:
+				(body as Kart).slow_zones += 1)
+		area.body_exited.connect(func(body: Node3D) -> void:
+			if body is Kart:
+				(body as Kart).slow_zones -= 1)
+		bt.root.add_child(area)
+
+
+## g15: orchestrator entry point (was _start_line).
+static func start_line(bt: TrackBuilder.BuiltTrack) -> void:
+	var pt := bt.path.point(0.985)
+	var q := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(bt.track.width, 2.4)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.WHITE
+	pm.material = mat
+	q.mesh = pm
+	q.position = WebConvert.pos(Vector3(pt.x, pt.y + TrackSurfaces.DECAL_Y, pt.z))  # g15
+	q.rotation.y = pt.h
+	bt.root.add_child(q)
+
+
+## g26 BRIDGES: pillar pairs under elevated deck spans (>2.5 m above base),
+## skipped where a pillar would land on a lower road section (the underpass).
+## Code geometry only — zero gen credits, matches 01-GLOBAL bridge rules.
+static func bridge_supports(bt: TrackBuilder.BuiltTrack) -> void:
+	var bridges: Array = bt.track.get("bridges", [])
+	if bridges.is_empty():
+		return
+	var p := bt.path
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = WebConvert.rgb(int(bt.pal.rail)).darkened(0.45)  # g32: pillars read pale-white in Sam's video
+	var seg_len: float = p.total / float(p.n)
+	var step: int = maxi(1, int(15.0 / seg_len))
+	for i in range(0, p.n, step):
+		var h: float = p.ys[i] - TrackData.BASE_LIFT
+		# g35: pillars belong to TRUE deck spans only — hills are earth
+		# embankments again (skirts), a pillar there would poke out of the turf.
+		if h < 2.5 or p.deck[i] != 1:
+			continue
+		var clear := true
+		for j in p.n:
+			var ring: int = mini((i - j + p.n) % p.n, (j - i + p.n) % p.n)
+			if ring <= 12:
+				continue
+			if (p.pts[j] - p.pts[i]).length() < bt.track.width * 0.75 \
+					and p.ys[j] < p.ys[i] - TrackData.BRIDGE_VSEP:
+				clear = false
+				break
+		if not clear:
+			continue
+		for side in [-1.0, 1.0]:
+			var lat: float = side * (bt.track.width / 2.0 - 1.2)
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.55
+			mesh.bottom_radius = 0.75
+			mesh.height = p.ys[i]
+			mesh.material = mat
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			var base: Vector2 = p.pts[i] + p.perp[i] * lat
+			mi.position = WebConvert.pos(Vector3(base.x, p.ys[i] / 2.0, base.y))
+			bt.root.add_child(mi)

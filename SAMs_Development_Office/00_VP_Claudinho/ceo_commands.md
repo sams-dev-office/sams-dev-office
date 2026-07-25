@@ -12,6 +12,14 @@ Priority: <low | normal | urgent>
 
 ---
 
+## 2026-07-25 01:40 — ⭐ FIRST TASK: shrink ALL 9 maps to a smaller/compact scale (tracks too big for decoration to read)
+Target agent: Neo (lead: track_data + Blender re-bake) + Clover (deco density/art) + Wise Guy (Godot/Blender scale gotchas). Claudinho: sequence + gate on Sam.
+Command: canyon_coil is so LARGE that trackside decoration barely registers — even two frontier towns look lost in the lap. Revamp all 9 official maps (grand_meadow, canyon_coil, shores, starlight, speedrome, bramble, frostfang, pinwheel, ember) into a SMALLER / more compact version.
+- Lever: each track's "scale" in scripts/track/track_data.gd is 2.0 today (the g31 4-lane rework DOUBLED the layout). A smaller version lowers the layout spread while KEEPING road width 28 (shrink the LAYOUT, not the road), then re-bakes the Blender GLB + baked elevation per map (assets/tracks/track_<id>.glb + track_<id>_elev.json).
+- ⚠ CAVEAT: g31 doubled scale specifically to keep 4-lane corridors ≥ width+4 and turn radii sane. Simply cutting scale will TIGHTEN corridors + sharpen turns and can make the road clip itself — re-check TrackPath corridor clamps + neighbor/bridge QA after any change; some maps may need light layout re-tracing, not a blanket scale cut.
+- Approach: PLAN first, then do canyon_coil FIRST for Sam to drive-judge before rolling to the other 8. Re-verify corridors / bridges / start-grid / seams per map. Ties into the canyon_coil_2 town deco (v2.04) — smaller maps make the towns + decoration read.
+Priority: high (Sam: "add that to our first task tomorrow"). Do NOT mass-rebuild all 9 blindly — one map, Sam judges, then roll.
+
 ## 2026-07-09 17:30 — Fix Hamster Defense marketplace thumbnail + cover on Higgsfield  [DONE 2026-07-09 18:00]
 Target agent: Clover (Claudinho executed in-session — publish requires generate_image URLs; Chrome extension used to fetch the correct deploy game_id since it differs from the marketplace URL UUID)
 Command: Crop the "HAMSTER DEFENSE" title text from Sam's uploaded title-art image and make it suitable for the small 1:1 square icon on the marketplace card. For the 16:9 big rectangle, use the entire image. Push to Higgsfield and verify.
@@ -52,3 +60,89 @@ Command: Sam picked Option B from your afternoon-coding blocker log. Execute the
 
 5. **Update your log** with the resolution — mark the 1630 blocker as resolved and reference this command.
 Priority: normal (blocker resolution)
+
+---
+## 2026-07-16 — CEO DIRECTIVE (via Claude session): MOVEMENT INITIATIVE
+Goal: AAA kart-game movement, at or near Mario Kart World quality, ZERO copyright
+(mechanics-level study only, no Nintendo assets/names/UI).
+1. WISE GUY — become the office's Godot movement expert. Research Godot 4.4
+   skeletal animation (AnimationTree, SkeletonModifier3D, IK options, retarget),
+   kart-game animation implementation patterns. Deliverable: EXPAND
+   animal-kart/docs/GODOT_MOVEMENT_KNOWLEDGE.md (the project database file).
+   STANDING RULE: every agent reads that file before touching Godot movement.
+2. CLOVIS — research how top kart racers implement character movement/feel
+   (MK8/World, CTR, KartRider, Sonic Racing): steering lean, hand-on-wheel,
+   drift body language, boost reactions, victory idles. Map the motions
+   FRAME-BY-FRAME as written breakdowns (timing, angles, easing) — reference
+   language, not copied assets. Deliverable to _meetings/inbox + Clovis folder.
+3. CLOVER — art direction pass on movement: exaggeration level, squash/stretch,
+   readability at chase-cam distance for our vinyl-toy cast.
+4. NEO — implement hands-on-steering-wheel + turning movement AFTER Wise Guy's
+   knowledge file lands: evaluate baked steer-poses vs IK per the file,
+   prototype on fox v3 (rigged, Bone_029/034 arm chains), route >100-line
+   changes through Sam-test as usual. MUST read GODOT_MOVEMENT_KNOWLEDGE.md first.
+Status snapshot for routing: fox v3 + penguin v2 are rigged and in-game
+(seated pose baked as rest, skeletal head tracking live). Hamster v3 BLOCKED —
+Meshy fused it with the fox (multi-view slot contamination), Sam regenerating.
+
+---
+## 2026-07-21 — CEO DIRECTIVE (via Claude session): 🍾 STEAMWORKS IS OFFICIAL — BETA ROAD-TRIP PLAN
+The Steamworks partner account is APPROVED. Full announcement + per-agent research
+assignments: `_meetings/inbox/2026-07-21_from-Sam-CEO_to-ALL_steamworks-official-beta-roadmap.md`.
+Seed research already saved: office root `STEAM_BETA_PUBLISHING_RESEARCH.md`.
+1. Broadcast the announcement to all agents on your next fire (route the per-agent
+   asks in the inbox file).
+2. Open and own a living decision doc `00_VP_Claudinho/steam_beta_roadmap.md`:
+   milestones from today → Coming Soon page → closed playtest → open playtest
+   (few-days windows vs 24/7, cost-driven) → Next Fest (Oct 2026 reg closes Aug 31
+   vs Feb 2027) → launch. Collect agent findings into it.
+3. This is research + planning ONLY for now — no publishing actions without Sam's
+   explicit go. Keep everything saved for future publishing.
+Priority: high (celebrate 🎉), deadline: none — quality over speed.
+
+---
+## 2026-07-21 — CEO DECISION (via Claude session): 🎯 NEXT FEST OCTOBER 2026 IS THE GOAL
+Sam locked it: *"thats a good goal! but we gonna have to work extra hard for that."*
+- Target: **Steam Next Fest Oct 19–26** → registration (published store page) by **Aug 31**, demo build final by **Oct 5**.
+- **Demo scope decided by Sam: GP on our 1–2 most polished tracks + TRACK BUILDER as the hook.** MP only if time allows.
+- Sam's own words on state: menu, tracks, and player positions need serious work — "very rough state". That is the Phase A punch list.
+- Sam may bring collaborators; he's also committing 2h/day to prompt-craft training.
+- Full dated plan now lives in `00_VP_Claudinho/steam_beta_roadmap.md` — Claudinho OWNS it, reviews progress vs dates every EOD report, and raises the Feb-2027 slip question by ~Aug 25 if quality is off-pace (we only get ONE Next Fest, never burn it on a weak demo).
+Priority: TOP. This supersedes conflicting priorities until Sam says otherwise.
+
+---
+## 2026-07-21 — CEO DIRECTIVE (via Claude session): EARLY MONETIZATION PLAN + CHARACTER REWORK
+Sam: resources tight; wants early monetization that does NOT hold the game back.
+Rules verified: Playtest must be free; paid Early Access = "released" = Next Fest
+burned. Full lanes A–E + feasibility in `steam_beta_roadmap.md` §MONETIZATION.
+1. **MONEY GUY (top priority):** cost/rank lanes A–E with real numbers (Ko-fi/
+   Patreon fees, Kickstarter take, itch cut, asset-pack revenue estimates from
+   your demand scans). Deliverable: ranked one-pager for Sam.
+2. **MARKETING GUY:** supporter-funnel design (free playtest → Ko-fi/Kickstarter)
+   + how rough-state games message paid support without backlash.
+3. **CLOVER:** character rework prompt set for Meshy 8K (re-read rigged-racer
+   pipeline traps first). Characters are on the TRAILER critical path (mid-Aug).
+4. **CLAUDINHO:** current stage-phases finish FIRST (Sam's words) — beta prep
+   runs parallel on research only until Sam says go. Put the "$100 app now for a
+   1–2 week playtest, or itch.io first?" decision on Sam's desk in next EOD.
+Priority: high. NOTE: monetization numbers are research, not financial advice —
+final money decisions are Sam's.
+
+---
+## 2026-07-21 — CEO DIRECTIVE (via Claude session): DEBT PAYOFF PRESSURE + RELEASE-STRATEGY CLARIFICATION
+Sam's words: needs to "monetize as much as possible so I can reinvest into the
+game and pay my 20k debt on my credit card (keep that on Money Guy's mind how to
+pay that off as quick as possible)."
+1. **MONEY GUY (standing directive):** Sam carries ~$20k credit-card debt. Weight
+   every monetization ranking by TIME-TO-FIRST-DOLLAR and monthly cash yield, not
+   just total potential. Fast-cash lanes first (D asset-packs = zero game risk,
+   A supporter tiers, C itch supporter build). Show cash-per-month estimates so
+   Sam can map them against paying the card down. Research, not financial advice —
+   money decisions are Sam's; card APR/consolidation questions are [CPA/advisor].
+2. **RELEASE STRATEGY (Sam's framing, Dota-2-style long beta):** Sam is NOT
+   releasing in August — Aug 31 was only Next Fest REGISTRATION. Sequence stays:
+   free playtest/beta → Next Fest Oct 19–26 (demo) → paid Early Access AFTER
+   Oct 26 (this is the Dota-style monetized-beta phase: cosmetics-first shop,
+   lane E, can run as long as needed) → 1.0 when ready. Iron rule unchanged: NO
+   paid EA before the fest or Next Fest is burned forever.
+Priority: high, standing.

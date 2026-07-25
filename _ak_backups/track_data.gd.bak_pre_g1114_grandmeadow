@@ -1,0 +1,234 @@
+## ============================================================================
+## TrackData — 1:1 mirror of reference/tracks.js (web v35.1) + Phase 3 NEW
+## elevation/banking specs (web was flat; roadmap: "Elevation NOW REAL").
+##
+## Control points are WEB-space [x, z] pairs — smoothed into a closed
+## Catmull-Rom loop by TrackPath, converted to Godot world space ONLY at
+## mesh/node placement (WebConvert.pos). t values are lap fractions 0..1.
+##
+## NEW per-track keys (Phase 3, conservative first pass — Sam tunes at gate):
+##   elev:    [[t, height], ...] sparse loop control points, Catmull-Rom
+##            smoothed. Kept FLAT across jump gaps so launches always clear.
+##   bank_k:  curvature -> banking gain (roll = clamp(smooth_curv * bank_k,
+##            ±MAX_BANK)). Speedrome (stadium) banks hardest.
+##   Elevation language per TRACK_INSPIRATION: banked hairpins, crest waves
+##   (bramble whoops), uphill reveals (canyon/frostfang climbs), bridge
+##   crests (ember girders), flat piers for pinwheel's mandatory jump.
+## ============================================================================
+class_name TrackData
+
+# g3.1: 0.21 (12°) sank inside edges under the terrain and made close
+# sections (speedrome chicane) plow into each other — 8° + asymmetric camber
+# (see TrackSurfaces.strip_vert — g15 split) keeps the feel without the sink.
+const MAX_BANK := 0.14  # ~8° — camber is felt, not just seen
+## All roadbeds ride this high above the flat base field (skirts blend the
+## sides down) so banked edges can NEVER dip under the ground plane.
+const BASE_LIFT := 0.6
+## g26 BRIDGE CAPABILITY: road sections whose elevations differ by at least
+## this much are grade-separated (bridge over underpass). Corridor clamping
+## (TrackPath._corridor_limits) and neighbor QA must NOT treat them as
+## clashing neighbors. Layout key "bridges": [{t_under, t_over}] per crossing.
+const BRIDGE_VSEP := 4.0
+
+const TRACKS := [
+	{
+		# g26 TRACK REBUILD Phase 1 — Track 1 'Grand Meadow GP' (replaces meadow)
+		# Traced from Sam's drawing per 01-GLOBAL-CONSTRUCTION-RULES (centerline,
+		# curvature-clamped, corridors >= width+4, crossings -> +6 m bridges).
+		"id": "grand_meadow", "laps": 3, "width": 28.0, "shoulder": 18.0,
+		# g31 (Sam): 4-lane rework — width doubled 14->28 and the whole layout
+		# XY-scaled x2 ("scale") so corridor gaps (~37 m) and turn radii
+		# (~28 m min) stay proportionate. Elevation NOT scaled (bridge +6 m).
+		"scale": 2.0,
+		"samples": 768,  # ~4.5 m/sample on the doubled ~3.4 km lap
+		"pts": [[-47.1, -136.1], [-73.9, -134.9], [-96.4, -130], [-111.4, -114.7], [-114.6, -94.4], [-106.5, -75.7], [-83.7, -66.5], [-62, -60.5], [-50, -48.8], [-48.3, -33.4], [-57.2, -20.2], [-79.2, -18.1], [-104.1, -24.1], [-125.3, -33.8], [-142.5, -34.6], [-154.1, -24.8], [-152.6, -5.8], [-142.1, 14], [-142.9, 35.1], [-158.9, 50.7], [-171.5, 66], [-172.1, 82.8], [-155.6, 95.8], [-133.4, 99.3], [-114.6, 94.8], [-104.8, 72.2], [-101.9, 44.6], [-101.8, 22.1], [-93.2, 6.8], [-75.6, 4.4], [-57.6, 6.2], [-46.9, 17.1], [-43.5, 30.3], [-49.1, 41.7], [-60.7, 46.9], [-73.5, 48.3], [-83.3, 57.7], [-83.2, 74.5], [-68, 90.7], [-41.4, 97.5], [-12.9, 95.7], [11.8, 88.1], [29.4, 69.4], [39.5, 49.2], [55.8, 37.7], [80.8, 42.5], [104.8, 58], [122.8, 74.3], [131.6, 88.9], [127.3, 104.2], [109.4, 111.6], [89.6, 109.9], [75.4, 100.6], [72.7, 82.3], [87.4, 62.3], [109.9, 48.1], [135.4, 43.9], [158.2, 36.8], [173, 15.7], [179.9, -11], [178.3, -39.4], [169.5, -63.8], [156.4, -82], [135.7, -86.5], [117.7, -84.5], [106.9, -75.1], [105.9, -60.7], [116.1, -49.5], [129.6, -41.8], [135.2, -29.5], [130.9, -16.6], [114.7, -9.9], [89.6, -19.1], [67, -35.2], [51.9, -54.8], [50.1, -81.5], [53, -106.4], [47.8, -128], [26.4, -141.7], [0.6, -148.8], [-24.8, -145.7]],
+		"item_rows": [0.057, 0.307, 0.496, 0.807],
+		"boost_pads": [{"t": 0.336, "len": 0.02}, {"t": 0.58, "len": 0.02}, {"t": 0.971, "len": 0.02}],
+		"ramps": [], "gaps": [], "slow_zones": [],
+		"bridges": [{"t_under": 0.5645, "t_over": 0.6738}, {"t_under": 0.449, "t_over": 0.313}],
+		"deco_density": 60, "deco_kind": "tree",
+		"elev": [[0, 0], [0.3926, 1.4], [0.4746, 0], [0.5469, 0], [0.5781, 0], [0.6211, 3.2], [0.666, 5.8], [0.6738, 6], [0.6836, 5.8], [0.7188, 2.8], [0.7441, 0], [0.7793, 1.8], [0.8633, 0.4], [0.916, 1.6], [0.959, 0]],
+		"bank_k": 1.1,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g26 TRACK REBUILD Phase 1 — Track 2 'Canyon Coil' (replaces canyon)
+		# Traced from Sam's drawing per 01-GLOBAL-CONSTRUCTION-RULES (centerline,
+		# curvature-clamped, corridors >= width+4, crossings -> +6 m bridges).
+		"id": "canyon_coil", "laps": 3, "width": 28.0, "shoulder": 12.0,
+		# g31 (Sam): 4-lane rework — same x2 XY scale + width 28 as track 1.
+		"scale": 2.0,
+		"samples": 768,  # ~4.5 m/sample on the doubled ~3.4 km lap
+		"pts": [[126.8, 22], [112.3, 41], [95.9, 60.8], [79.7, 78.4], [60.8, 93.2], [38.8, 104.6], [16.9, 114.3], [-7.3, 119.4], [-31.9, 122.6], [-56.7, 123.1], [-79.8, 121.7], [-97.3, 117.9], [-108.4, 111.6], [-113.1, 102.7], [-111.3, 92.8], [-99.7, 84.8], [-77.5, 83.7], [-52.7, 84.6], [-29.7, 82.5], [-9.7, 75.6], [6.6, 63], [17.8, 48.2], [19.7, 30.4], [16.1, 13.8], [3.8, 1.2], [-17.7, -4.1], [-40.7, -5.3], [-63, -5.9], [-79.7, -9.3], [-91.4, -10.7], [-99.4, -6.1], [-103.2, 1.5], [-102.2, 10.7], [-92.5, 20.1], [-76.3, 24.9], [-61.8, 26], [-51.5, 29.8], [-46.4, 37.5], [-46.6, 46.8], [-53.5, 55.2], [-70, 59.1], [-90.2, 56], [-109.2, 46.2], [-124.6, 32.8], [-131.9, 13], [-134.7, -6.5], [-131.6, -23.2], [-121.9, -34.9], [-108.7, -40.8], [-93.1, -37.9], [-73.3, -30.2], [-50.5, -26.5], [-27.5, -25.9], [-3.9, -22], [19.8, -18.7], [41.2, -18.2], [57.9, -21.2], [70, -30.6], [74.4, -45.6], [69.3, -63.7], [58.5, -79], [43.7, -89], [26, -90.3], [8.1, -80.7], [-6.6, -64.1], [-20.3, -49.9], [-38.6, -45], [-59.8, -47.7], [-75.7, -51.1], [-85.3, -57.9], [-87.8, -67.7], [-83, -78.4], [-68.9, -86], [-46.8, -86.7], [-23.4, -81.9], [-1.2, -72.8], [18.7, -63], [37.3, -56.7], [55.5, -60.5], [70.8, -72.7], [83.8, -86.3], [104.4, -89.9], [127.4, -87.7], [146.6, -83.7], [159.5, -74.1], [165.5, -61.9], [164.8, -49.3], [152.6, -39.3], [134.4, -34.9], [120.1, -31.8], [112.3, -25.5], [109.8, -17.4], [112, -9.3], [118.1, -3.4], [125.4, 0.9], [130, 9.9]],
+		"item_rows": [0.059, 0.283, 0.535, 0.859],
+		"boost_pads": [{"t": 0.58, "len": 0.02}, {"t": 0.678, "len": 0.02}],
+		"ramps": [], "gaps": [], "slow_zones": [],
+		"bridges": [{"t_under": 0.6172, "t_over": 0.8203}, {"t_under": 0.6621, "t_over": 0.7812}],
+		"deco_density": 50, "deco_kind": "rock",
+		"elev": [[0, 1.2], [0.0449, 0], [0.1719, 0], [0.5742, 0], [0.6016, 0], [0.625, 0], [0.6562, 0], [0.666, 0], [0.7285, 3], [0.7832, 6], [0.8008, 6.3], [0.8203, 6], [0.8398, 3.2], [0.8574, 0], [0.8945, 2.2]],
+		"bank_k": 1.3,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 (Sam track rework) — Track 3 'Shores' auto-scaled port.
+		# Web v35 layout verbatim, scale x2 + width doubled (Sam 4-lane rule),
+		# elevation/banking added: coastal flat with a small crest at the ramp
+		# launch (t~0.5); shallow-water slow zone kept. Palm deco, gentle bank.
+		"id": "shores", "laps": 3, "width": 26.0, "shoulder": 20.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -80], [60, -75], [90, -40], [85, 10], [110, 50], [80, 90], [30, 95], [0, 70], [-40, 95], [-85, 80], [-100, 30], [-80, -15], [-95, -55], [-55, -85]],
+		"item_rows": [0.14, 0.38, 0.62, 0.88],
+		"boost_pads": [{"t": 0.3, "len": 0.02}, {"t": 0.76, "len": 0.02}],
+		"ramps": [{"t": 0.48, "len": 0.035}],
+		"gaps": [],
+		"slow_zones": [{"t0": 0.55, "t1": 0.62}],
+		"bridges": [],
+		"deco_density": 45, "deco_kind": "palm",
+		"elev": [[0, 0], [0.45, 0], [0.48, 2.5], [0.51, 3.2], [0.54, 2.5], [0.57, 0], [0.9, 0]],
+		"bank_k": 1.0,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 — Track 4 'Starlight' auto-scaled port.
+		# Night void aesthetic but FULLY SOLID (v34 Sam rule: no gaps, grass
+		# shoulders everywhere — the "invisible hole" edge zones read as random
+		# unfair falls). Small elevation ripple breaks the flat monotony.
+		"id": "starlight", "laps": 3, "width": 24.0, "shoulder": 10.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -100], [65, -95], [105, -55], [110, 0], [85, 50], [95, 100], [45, 130], [-15, 120], [-45, 150], [-95, 125], [-115, 70], [-85, 30], [-100, -25], [-70, -70]],
+		"item_rows": [0.15, 0.4, 0.63, 0.88],
+		"boost_pads": [{"t": 0.22, "len": 0.02}, {"t": 0.6, "len": 0.02}],
+		"ramps": [{"t": 0.44, "len": 0.035}],
+		"gaps": [],
+		"slow_zones": [],
+		"bridges": [],
+		"deco_density": 70, "deco_kind": "star",
+		"elev": [[0, 0], [0.25, 0.5], [0.5, 1.2], [0.75, 0.6], [0.95, 0]],
+		"bank_k": 1.1,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 — Track 5 'Speedrome' auto-scaled port.
+		# Stadium banking champion — FLAT elevation (stadium floor) with MAX
+		# bank_k so the hairpin walls read as walls-of-death. Confetti sparkle
+		# deco (deco_kind "star" doubles as arena confetti per web v35).
+		"id": "speedrome", "laps": 3, "width": 28.0, "shoulder": 20.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -85], [55, -90], [95, -60], [100, -15], [70, 25], [35, 30], [12, 60], [-12, 20], [-35, 30], [-70, 25], [-100, -15], [-95, -60], [-55, -90]],
+		"item_rows": [0.1, 0.3, 0.5, 0.7, 0.9],
+		"boost_pads": [{"t": 0.2, "len": 0.02}, {"t": 0.72, "len": 0.02}],
+		"ramps": [],
+		"gaps": [],
+		"slow_zones": [],
+		"bridges": [],
+		"deco_density": 70, "deco_kind": "star",
+		"elev": [[0, 0], [0.5, 0], [0.95, 0]],
+		"bank_k": 1.6,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 — Track 6 'Bramble' auto-scaled port.
+		# Whoops/mud track — wavy elevation with rolling crest waves, real
+		# hill at the log-launch ramp (t~0.46 -> +3.5m crest), two mud-pool
+		# slow zones preserved. Dense tree deco.
+		"id": "bramble", "laps": 3, "width": 26.0, "shoulder": 19.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -100], [55, -105], [90, -75], [70, -40], [95, -5], [65, 25], [90, 60], [55, 95], [10, 80], [-30, 110], [-70, 90], [-60, 55], [-90, 30], [-70, -5], [-95, -35], [-70, -70], [-30, -85]],
+		"item_rows": [0.14, 0.4, 0.64, 0.88],
+		"boost_pads": [{"t": 0.68, "len": 0.02}],
+		"ramps": [{"t": 0.45, "len": 0.035}],
+		"gaps": [],
+		"slow_zones": [{"t0": 0.3, "t1": 0.35}, {"t0": 0.55, "t1": 0.6}],
+		"bridges": [],
+		"deco_density": 75, "deco_kind": "tree",
+		"elev": [[0, 0], [0.15, 1.5], [0.28, 0], [0.42, 0], [0.46, 3.5], [0.5, 0], [0.65, 2.0], [0.8, 0.6], [0.92, 1.8]],
+		"bank_k": 1.15,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 — Track 7 'Frostfang' auto-scaled port.
+		# Alpine climb — big long hill in the middle (peak ~5.5m at t~0.5),
+		# deep snow drift slow zone at t=0.38..0.43. Dense snow-tree deco.
+		"id": "frostfang", "laps": 3, "width": 24.0, "shoulder": 18.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -110], [60, -112], [105, -85], [120, -35], [100, 10], [115, 55], [80, 95], [40, 80], [5, 105], [-30, 85], [-60, 105], [-90, 75], [-75, 40], [-100, 15], [-115, -30], [-90, -70], [-45, -90]],
+		"item_rows": [0.13, 0.37, 0.6, 0.86],
+		"boost_pads": [{"t": 0.15, "len": 0.02}, {"t": 0.85, "len": 0.02}],
+		"ramps": [{"t": 0.52, "len": 0.035}],
+		"gaps": [],
+		"slow_zones": [{"t0": 0.38, "t1": 0.43}],
+		"bridges": [],
+		"deco_density": 80, "deco_kind": "tree",
+		"elev": [[0, 0], [0.15, 1], [0.35, 4.0], [0.5, 5.5], [0.65, 4.5], [0.85, 1.2], [0.98, 0]],
+		"bank_k": 1.2,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 — Track 8 'Pinwheel' auto-scaled port.
+		# Pier-to-pier JUMP — web v32 gap has jump:true = TRUE VOID (road
+		# removed, must fly). Kept verbatim; TrackPath auto-flattens the
+		# jump gap so the launch ramp/pad chain always clears. Flat piers
+		# before and after, tiny back-half rise for pinwheel silhouette.
+		"id": "pinwheel", "laps": 3, "width": 24.0, "shoulder": 14.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -95], [60, -90], [95, -55], [90, -10], [115, 25], [85, 65], [40, 55], [25, 90], [-15, 75], [-40, 105], [-80, 85], [-95, 40], [-70, 10], [-95, -25], [-85, -65], [-40, -90]],
+		"item_rows": [0.12, 0.38, 0.6, 0.85],
+		"boost_pads": [{"t": 0.5, "len": 0.02}, {"t": 0.245, "len": 0.015}],
+		"ramps": [{"t": 0.265, "len": 0.03}],
+		"gaps": [{"t0": 0.28, "t1": 0.30, "jump": true}],
+		"slow_zones": [],
+		"bridges": [],
+		"deco_density": 55, "deco_kind": "palm",
+		"elev": [[0, 0], [0.24, 0], [0.28, 0.8], [0.30, 0.8], [0.34, 0], [0.6, 0], [0.9, 0.4]],
+		"bank_k": 1.0,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+	{
+		# g30 — Track 9 'Ember' auto-scaled port.
+		# Steel girder BRIDGES over lava — web v30 says "no fall on ember":
+		# the two gap ranges are visual voids under REAL bridge decks. Elevation
+		# ARCHES up to +6m at each bridge (mirroring canyon_coil's t=0.7285..0.8574
+		# arch pattern) and the "bridges" key marks both crossings so corridor
+		# QA doesn't treat them as clashing neighbors. Rock deco.
+		"id": "ember", "laps": 3, "width": 18.0, "shoulder": 10.0,
+		"scale": 2.0,
+		"samples": 512,
+		"pts": [[0, -80], [50, -82], [80, -60], [85, -20], [60, 0], [85, 25], [60, 50], [85, 80], [45, 95], [5, 75], [-35, 95], [-75, 80], [-60, 45], [-85, 25], [-60, 0], [-85, -25], [-75, -60], [-40, -80]],
+		"item_rows": [0.12, 0.4, 0.68, 0.9],
+		"boost_pads": [{"t": 0.05, "len": 0.02}],
+		"ramps": [{"t": 0.44, "len": 0.03}, {"t": 0.48, "len": 0.03}],
+		"gaps": [{"t0": 0.18, "t1": 0.3}, {"t0": 0.62, "t1": 0.72}],
+		"slow_zones": [],
+		"bridges": [{"t_under": 0.24, "t_over": 0.28}, {"t_under": 0.66, "t_over": 0.7}],
+		"deco_density": 60, "deco_kind": "rock",
+		"elev": [[0, 0], [0.15, 0], [0.18, 3], [0.22, 6], [0.28, 6.3], [0.3, 6], [0.34, 3], [0.4, 0], [0.6, 0], [0.63, 3], [0.68, 6], [0.72, 6], [0.75, 3], [0.85, 0]],
+		"bank_k": 1.15,
+		"start": {"line_t": 0.985, "slots": 8, "columns": 2, "row_gap_m": 4.5, "lane_offset_m": 3.5, "stagger_m": 1.4},
+	},
+]
+
+
+static func by_id(id: String) -> Dictionary:
+	for t in TRACKS:
+		if t.id == id:
+			return t
+	# g29 (Sam bug): silent fallback made "wrong track loaded" invisible for months.
+	# If Session.track_id or an F-key handler passes a legacy/unknown id, log LOUDLY
+	# — HUD/minimap read this same dict, so at least the log shows the mismatch.
+	push_error("TrackData.by_id: unknown id '%s' — falling back to '%s'" % [id, TRACKS[0].id])
+	return TRACKS[0]
+
+
+## g48: was inlined 3 times (surfaces road_strips, surfaces collision_strips,
+## env ground_and_void) as the g47 `is_fall` derivation. One source of truth.
+static func has_jump_gap(track_def: Dictionary) -> bool:
+	for g in track_def.get("gaps", []):
+		if g.get("jump", false):
+			return true
+	return false

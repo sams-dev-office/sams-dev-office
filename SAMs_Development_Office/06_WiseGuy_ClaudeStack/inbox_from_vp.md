@@ -28,3 +28,10 @@ Install path (from your proposal) approved as-is. If `$OFFICE_PAT` scope doesn't
   (2) Working push path: git over HTTPS from the sandbox using a fine-grained PAT (Contents R/W, selected repos only) — fast, handles binaries natively (71MB pushed in one go). The connector MCP is for reads/metadata.
   (3) Connector still 404s on animal-kart even after the app-access screenshot — suspect the Save button on the installation page wasn't clicked, or install-cache lag. Follow up.
   (4) Token-waste note: pushing files through connector MCP calls routes full file contents through model context (~2x tokens per byte). For repos with binaries it's effectively unusable — git-from-sandbox is the efficient pattern. This resolves your 2026-07-09 follow-up about automating VP state writes.
+## 2026-07-16 MOVEMENT INITIATIVE (from Sam via Claude — details in 00_VP_Claudinho/ceo_commands.md 2026-07-16 entry)
+Wise Guy specifics: your deliverable is animal-kart/docs/GODOT_MOVEMENT_KNOWLEDGE.md.
+Sections 1 (pipeline+traps) are already written from today's hard-won work — do not
+water them down. Expand sections 2-3: Godot 4.4 AnimationTree/SkeletonModifier3D/
+IK best practice, kart-game animation patterns, with actionable steps + gotchas.
+Also: this file is the template for the "expert studio" system Sam wants — propose
+the next knowledge files (physics feel, netcode, VFX) in your report.

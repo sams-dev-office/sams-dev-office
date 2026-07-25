@@ -1,0 +1,591 @@
+CLOVIS — Feature-Visual & Audio Prompts v1 — DO NOT GENERATE YET, awaiting Sam review
+=====================================================================================
+Author: Clovis (Genre Research)
+Date: 2026-07-12
+Scope: Ready-to-paste generation prompts for the MUST-tier visual + audio items in
+       clovis_feature_parity_v1.md that require a Higgsfield or voice model.
+       Code-only items are excluded (they are handed to Neo directly).
+Roster reference (from Clover's audit): hamster_v2, fox_v2, penguin, koala.
+Track/cup context (from clovis_feature_parity_v1.md): 9 tracks -> 2 cups of 4 races
+       + 1 bonus cup. This file assumes 3 cups: MEADOW CUP, CANYON CUP, AURORA CUP.
+       (Sam: confirm names before generation.)
+
+DO NOT CALL generate_* TOOLS. This is prompt-writing only. Sam reviews first.
+
+-------------------------------------------------------------------------------------
+SAM-DECISION ITEMS (flag list at top)
+-------------------------------------------------------------------------------------
+S1. Cup names: MEADOW / CANYON / AURORA proposed. Confirm or replace.
+S2. Announcer voice character: default = warm mid-range female, enthusiastic but
+    NOT shouty (avoid anime-shriek). Alternative = warm male in the same register.
+    Pick one before A1 fires.
+S3. Bark style: verbal one-word English ("Yes!", "Nope!", "Woohoo!") vs. animal
+    non-verbal ("squeak!", "chirp!"). Default in A5 = mix — one non-verbal bark per
+    racer (species-tag) + three short English words. Confirm.
+S4. Hero hazard for F7: rolling boulder / fireball / moving platform. Default =
+    ROLLING BOULDER (fits Canyon Cup + simple physics reuse). Confirm.
+S5. Announcer gendered "Winner!" vs neutral "Victory!" for online-safety reasons.
+    Default = "Winner!" (matches MK8 language). Confirm.
+
+-------------------------------------------------------------------------------------
+FEATURE-VISUAL STYLE GUIDE  (~ 500 words)
+-------------------------------------------------------------------------------------
+This section captures the visual + audio grammar Animal Kart's HUD/UI overlays and
+sound stings must speak. It is distilled from the Mario Kart 8 Deluxe reference set
+(Game UI Database, MarioWiki gallery, tockdom HUD wiki), Crash Team Racing:
+Nitro-Fueled reference (Bandipedia, TV Tropes CTR:NF page, victory-anim reel), and
+the Splice audio-design writeup for MK8. Everything below must stay compatible with
+Clover's "chunky low-poly cartoon" world already committed in clover_visual_audit_v1.
+
+HUD PLATE LANGUAGE — Mario Kart 8 Deluxe reference:
+- Bright pill / rounded-rectangle chips. Solid fill, thick 3-6 px outline. No thin
+  strokes. Corners rounded ~15-20% of the chip's short side.
+- Typography: bold, condensed-round sans (think MK8 "Turbo" / house sans). Cream-
+  white text (#FFF6E5), never pure white. Text sits on a dark-navy (#1B2545) or
+  amber (#F0A628) pill background. Black drop-shadow at ~30% opacity, 2 px offset.
+- Portraits inside the pill are circular, thick outline in racer's color-code,
+  chibi head-and-shoulders angle. When a racer overtakes, portrait bumps up the
+  ribbon with a quick 6-frame squash.
+- Number badges (1st/2nd/etc.) use a gold-outlined black digit on a colored disc:
+  gold #F5C542, silver #D9DDE1, bronze #C97F3B, neutral navy #1B2545.
+
+CUP + TROPHY LANGUAGE — MK8DX + CTR:NF reference:
+- Cup icons are 1:1 square, chunky isometric 3/4 view of a themed prop framed by a
+  laurel-wreath / ribbon banner.
+- Tier grading is a full material swap, not just tint. GOLD = warm #F5C542 with
+  #FFE79A specular; SILVER = cool #D9DDE1 with #FFFFFF specular; BRONZE = warm
+  #C97F3B with #EFB37B highlight. Same silhouette across tiers so players
+  instantly read "same cup, better trophy."
+- MK8-style cup-select uses a hero prop as the cup crest (mushroom / flower /
+  star). We do the same with an animal-kart-native prop: acorn (Meadow), canyon
+  arch (Canyon), aurora crystal (Aurora).
+
+CTR:NF ARCADE ATTITUDE — for tension moments only:
+- Chunkier retro block typography with a slight stencil vibe. Bright orange/yellow
+  accents (#F0A628 / #F5C542) on deep navy/black. Used for "FINAL LAP!" and
+  "GO!" overlays where we need arcade-attitude weight. NOT the default HUD
+  register — the default HUD stays MK8-warm.
+
+ANNOUNCER VO TONE:
+- MK8 announcer register: warm, playful, mid-range, enthusiastic without shouting.
+  Enunciation clean; leans into the vowel on "Gooo!" and "Final Lap!" — think
+  friendly PA announcer, not sports commentator.
+- CTR:NF register is grittier/arcade-gruff — we borrow ONLY the "Final Lap!"
+  emphasis, not the whole tone. Everything else stays warm.
+- Length target: every announcer clip 0.4-1.2 sec. Head/tail silence <60 ms.
+  Loudness -14 LUFS integrated so it sits above the music bed without ducking.
+
+MUSICAL STING LANGUAGE (Splice / TV Tropes MK8 audio):
+- Final Lap sting: 4-6 sec. Brass-forward with light synth pad, one whole-step
+  key modulation UP, tempo push ~+8%. Ends on a suspended chord that hands off
+  to the resumed music bed cleanly.
+- Victory fanfare: 4-6 sec. Bright major key, brass + tuned percussion (glock,
+  chimes). Two-beat "ta-daaa" front, four-beat resolve on the tonic.
+- Item pickup jingles: 0.3-0.6 sec each, single motif (3-5 notes), one instrument
+  or thin ensemble per item. Sit at -18 LUFS so they don't spike above the bed.
+
+VISUAL CONSTANTS (must appear in every prompt below):
+- Chunky low-poly cartoon world (Clover style anchor).
+- Cream-white text (#FFF6E5) on dark-navy (#1B2545) or amber (#F0A628) pills.
+- Bold rounded sans typography, ~3-6 px thick outline, 30% black drop-shadow.
+- Transparent PNG background where the item is a UI overlay.
+- 4K master when the model supports it; downscale later.
+
+-------------------------------------------------------------------------------------
+FEATURE-VISUAL PROMPTS
+-------------------------------------------------------------------------------------
+
+### F1 — Position Ribbon HUD Plate (8-slot)
+TARGET USE: Top-of-screen race HUD. 8 chips in a row, each holding a racer
+portrait + position number. Signature Mario Kart moment. Feeds race_hud.gd.
+REFERENCE: MK8DX position ribbon (Game UI Database entry #83); MK8DX pill-chip
+HUD language.
+STYLE ANCHOR: MK8-warm HUD plate — rounded pill chips, cream text, dark-navy fill,
+thick outline. Chunky low-poly consistent with Clover world.
+
+PROMPT:
+Chunky low-poly cartoon game HUD asset: a horizontal position-ribbon strip
+containing eight identical pill-shaped chip slots in a row, gently arcing across
+the top of a 16:9 frame. Each chip is a rounded rectangle with a 4 px cream-white
+outline and a deep navy #1B2545 fill, thick black drop shadow at 30% opacity, 2 px
+down-right. Left half of each chip holds a circular portrait mask (empty, will be
+filled in engine) with an amber #F0A628 ring border 3 px thick. Right half of each
+chip holds a bold rounded-sans numeral "1" through "8" in cream #FFF6E5, drop-
+shadow black. The 1st-place chip has a golden #F5C542 secondary outer glow ring
+2 px thick. The 2nd chip has a silver #D9DDE1 ring, 3rd bronze #C97F3B, 4th-8th
+neutral navy. Deliver on a fully transparent PNG background so the whole ribbon
+can be composited onto a race HUD. Aspect 16:9 frame, ribbon occupies top ~12% of
+the frame. No text baked into the portrait mask. No characters or vehicles in
+the image. Flat clean UI illustration, no environmental lighting.
+ASPECT RATIO / DURATION: 16:9, still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite or Higgsfield's default UI
+model. Prompt tuned for solid-color chip UI, not painterly.
+NOTES: Also request a SECOND variant with just ONE isolated chip (empty portrait
++ "#" placeholder) so Neo can slice and tile it in code. Batch both in one call.
+---
+
+### F2 — Cup Icon Set (3 cups x 3 trophy tiers = 9 icons)
+TARGET USE: Grand Prix cup-select screen. Shows locked/unlocked cups and the
+tier the player has won (gold/silver/bronze).
+REFERENCE: MK8DX cup icons (Mushroom / Flower / Star crests framed by ribbon
+banner), CTR:NF gem-cup crest language.
+STYLE ANCHOR: 1:1 square, chunky isometric 3/4 view of themed prop framed by
+laurel-wreath / ribbon banner, tier as full material swap.
+
+PROMPT (single template — run 9 times with the placeholders swapped):
+Chunky low-poly cartoon cup-select icon, 1:1 square, transparent PNG. A stout
+trophy crest floats 3/4 view in the frame. Its centerpiece is a {CREST_PROP}
+resting on a chunky pedestal, framed by two symmetrical curled laurel branches
+and a horizontal ribbon banner across the base with the cup name curved into it
+in bold rounded-sans cream #FFF6E5 with thick 3 px black outline: "{CUP_NAME}".
+The whole crest material is {TIER_MATERIAL}. Add a soft radial glow behind the
+crest in {TIER_GLOW}. Background fully transparent. Illustration style: chunky
+low-poly cartoon, thick 4 px cream outline around the whole crest silhouette,
+30% black drop shadow. No characters, no vehicles, no text other than the ribbon
+banner.
+
+Placeholder value sets — run once per row:
+| Row | CUP_NAME  | CREST_PROP                                | TIER_MATERIAL                                                          | TIER_GLOW      |
+| 1   | MEADOW    | golden acorn with a curled leaf sprig     | gold #F5C542 with soft #FFE79A specular highlight                      | warm amber     |
+| 2   | MEADOW    | golden acorn with a curled leaf sprig     | silver #D9DDE1 with cool #FFFFFF specular highlight                    | cool grey-blue |
+| 3   | MEADOW    | golden acorn with a curled leaf sprig     | bronze #C97F3B with warm #EFB37B specular highlight                    | warm russet    |
+| 4   | CANYON    | miniature red-rock canyon arch            | gold #F5C542 with soft #FFE79A specular highlight                      | warm amber     |
+| 5   | CANYON    | miniature red-rock canyon arch            | silver #D9DDE1 with cool #FFFFFF specular highlight                    | cool grey-blue |
+| 6   | CANYON    | miniature red-rock canyon arch            | bronze #C97F3B with warm #EFB37B specular highlight                    | warm russet    |
+| 7   | AURORA    | six-sided aurora crystal cluster          | gold #F5C542 with soft #FFE79A specular highlight                      | warm amber     |
+| 8   | AURORA    | six-sided aurora crystal cluster          | silver #D9DDE1 with cool #FFFFFF specular highlight                    | cool grey-blue |
+| 9   | AURORA    | six-sided aurora crystal cluster          | bronze #C97F3B with warm #EFB37B specular highlight                    | warm russet    |
+
+ASPECT RATIO / DURATION: 1:1 square, 1024 x 1024 min. Still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite (chunky clean cartoon) OR
+Higgsfield's stylized icon model. Batch 9 sequential calls.
+NOTES: Same silhouette across all 3 tiers per cup — only material swaps. This is
+enforced by the shared CREST_PROP text. If model drifts silhouette between
+tiers, re-seed and lock the CREST_PROP + LAUREL wording.
+---
+
+### F3 — Grand Prix Cup-Select Screen Banner Art
+TARGET USE: Header banner on the Grand Prix mode screen; shows above the 3-cup
+grid.
+REFERENCE: MK8DX Grand Prix header (Game UI Database screenshots), CTR:NF hub
+banner.
+STYLE ANCHOR: Wide 16:9 horizontal banner, chunky low-poly cartoon world.
+
+PROMPT:
+Chunky low-poly cartoon horizontal banner artwork, 16:9 aspect. A gently curved
+stage backdrop in warm sunset colors (amber #F0A628 to deep navy #1B2545
+gradient) fills the frame. Centered foreground: a chunky wooden signpost stage
+with a curved cream #FFF6E5 ribbon banner draped across it reading in bold
+rounded-sans black-outlined type: "GRAND PRIX". Left and right of the sign, two
+small stylized checkered flags cross behind it. Below, three empty pedestal
+plinths in a shallow arc suggest the three cups that will sit on them (leave the
+plinths empty — cups will be composited in engine). Confetti flecks and soft
+bokeh glow in the background. No text other than "GRAND PRIX". No characters, no
+karts, no logos other than the sign. Illustration flat with thick 4 px cream
+outline on silhouettes, drop shadow 30% black.
+ASPECT RATIO / DURATION: 16:9, 1920 x 1080 minimum. Still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite.
+NOTES: Leave the plinths empty. F2 cup icons will be layered on top in-engine.
+---
+
+### F4 — Kart-Select 3D Preview Backdrop Panel
+TARGET USE: Frame graphic that sits behind the rotating 3D kart in the
+kart-select screen. Also holds stat radar and part callouts.
+REFERENCE: MK8DX kart-preview panel; CTR:NF garage backdrop.
+STYLE ANCHOR: Chunky low-poly cartoon "garage stage" — soft radial spotlight,
+subtle grid floor, no clutter.
+
+PROMPT:
+Chunky low-poly cartoon kart-select backdrop panel, 16:9 aspect, transparent
+outer edges fading into the frame. Center of the frame is a soft radial spotlight
+in warm cream #FFF6E5 fading to dark navy #1B2545 at the edges — this leaves an
+empty circular "stage" for a 3D kart to sit on. Beneath the stage a chunky low-
+poly turntable disc with an amber #F0A628 rim and 4 px cream outline. Behind the
+stage a low chunky garage wall silhouette with parallel horizontal panels, thick
+cream outlines, subtle grid pattern in navy on cream. Top-left corner: an empty
+rounded pill chip in cream on navy (racer name will be filled in-engine). Top-
+right corner: an empty circular badge slot outlined amber (racer portrait fill
+in-engine). Bottom center: a wide empty pill chip in cream on navy (part-name
+label fill in-engine). No characters, no karts, no text baked in. Flat clean
+illustration, 30% black drop shadow on foreground shapes.
+ASPECT RATIO / DURATION: 16:9, 1920 x 1080. Still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite.
+NOTES: All text slots are empty pills — Neo fills them at runtime. Do NOT bake
+placeholder text.
+---
+
+### F5 — Character-Select Intro Splash Cards (4 racers)
+TARGET USE: Full-screen splash shown for ~1.2 sec when a racer is selected /
+first appears. Name + portrait + color-code streak.
+REFERENCE: CTR:NF character-select callout; MK8DX character-intro splashes.
+STYLE ANCHOR: Chunky low-poly cartoon splash card, diagonal energy streak, big
+name typography.
+
+PROMPT (single template — run 4 times, one per racer):
+Chunky low-poly cartoon character-intro splash card, 16:9 aspect. A diagonal
+energy-streak backdrop sweeps from lower-left to upper-right in bold {RACER_COLOR}
+with amber #F0A628 highlight streaks and cream #FFF6E5 speed lines. Left side of
+the frame holds a 3/4-view chunky low-poly bust of {RACER_DESC} in dynamic
+"about-to-race" pose, thick 4 px cream outline, 30% drop shadow. Right side
+holds huge bold rounded-sans name typography: "{RACER_NAME}" in cream #FFF6E5
+with 6 px black outline and amber #F0A628 secondary drop-shadow 4 px offset. Below
+the name a smaller rounded-sans tagline in navy on cream pill: "{RACER_TAGLINE}".
+Corners have small chunky sparkle marks in amber. No item icons, no karts. Flat
+clean cartoon illustration with hard cel shading.
+
+Placeholder value sets — run once per row:
+| Row | RACER_NAME | RACER_DESC                                             | RACER_COLOR (backdrop) | RACER_TAGLINE       |
+| 1   | OTTO       | a plucky brown hamster with a red racing helmet        | warm crimson #D23A3A   | LITTLE. FAST. LOUD. |
+| 2   | VIX        | a sleek orange fox with aviator goggles                | orange #F0A628         | THE DRIFT QUEEN.    |
+| 3   | PIP        | a stout blue-and-white penguin with a chunky scarf     | ice-blue #6EC6E5       | ICE. COLD. FIRST.   |
+| 4   | KOBE       | a chill grey koala with a green racing bandana         | leaf-green #4FA35A     | SLOW BURN, BIG WIN. |
+
+ASPECT RATIO / DURATION: 16:9, 1920 x 1080. Still image (4 total).
+MODEL SUGGESTION: generate_image, seedream_v5_lite. Batch 4 sequential calls.
+NOTES: Racer names/taglines are placeholders — Sam confirm final names. Match
+Clover's roster tokens (hamster_v2 = Otto, fox_v2 = Vix, penguin = Pip, koala =
+Kobe) unless Sam overrides.
+---
+
+### F6 — Celebration Pose Reference Sheet (per racer)
+TARGET USE: 3D animator (Neo or a rigger) reads this brief to build the podium
+celebration animation. Not for direct generation of gameplay assets — this is a
+POSE BRIEF prompt handoff. If generated, Clover uses the image as a mocap ref.
+REFERENCE: CTR:NF character victory animations reel (YouTube); MK8DX podium
+poses.
+STYLE ANCHOR: Chunky low-poly cartoon single-hero pose sheet, 3/4 view + side
+view.
+
+PROMPT (single template — run 4 times, one per racer):
+Chunky low-poly cartoon character pose reference sheet, 1:1 square, cream #FFF6E5
+soft backdrop with subtle checker grid in cool grey. Center-left: 3/4 front view
+of {RACER_DESC} striking the victory pose {POSE_DESC}. Center-right: pure side
+profile of the same character mid-pose. Bottom band: three keyframe thumbnails
+showing the 3-beat arc {POSE_ARC}. Thick 4 px cream outline around each figure,
+subtle drop shadow. Label each thumbnail in bold rounded-sans navy text: "IN",
+"HOLD", "OUT". No environmental background, no kart. Clean animator-reference
+style illustration.
+
+Placeholder value sets — run once per row:
+| Row | RACER_DESC (from F5)                       | POSE_DESC                                   | POSE_ARC                                              |
+| 1   | plucky brown hamster with red helmet       | fists thrust up above head, chest puffed    | crouch -> spring up with fists -> hold triumphant     |
+| 2   | sleek orange fox with aviator goggles      | flicking tail while pointing finger-guns    | side lean -> spin -> land pointing forward            |
+| 3   | stout blue-and-white penguin with scarf    | flipper-flap belly-slide victory            | wind-up -> belly-flop slide -> pop up flippers open   |
+| 4   | chill grey koala with green bandana        | slow relaxed thumbs-up, one paw on hip      | shrug -> deliver thumbs-up -> hold with sly grin      |
+
+ASPECT RATIO / DURATION: 1:1, 1024 x 1024 min. Still image (4 sheets).
+MODEL SUGGESTION: generate_image, seedream_v5_lite. Reference sheet, not final
+game asset. Clover downstream handoff = have Neo build 4 celebration .glb rigs
+using these sheets as visual anchor.
+NOTES: These are animator briefs — not real gameplay UI. Sam may want to defer
+generation entirely and just use the written pose descriptions verbally. Flag
+in review.
+---
+
+### F7 — Hero Animated Hazard Concept (Rolling Boulder — default)
+TARGET USE: One hero hazard prop for Canyon Cup tracks. Placed on-track,
+animated in engine (Neo).
+REFERENCE: MK8DX rolling barrel / Thwomp; CTR:NF Papu Papu boulder.
+STYLE ANCHOR: Chunky low-poly cartoon prop, exaggerated features, cel-shaded.
+
+PROMPT:
+Chunky low-poly cartoon hazard prop concept sheet, 1:1 square, cream #FFF6E5
+backdrop with subtle checker grid. Central hero prop: a bulbous rolling boulder
+with an exaggerated cartoon face — big grumpy eyes with heavy brows, jagged
+underbite grin, chipped edges and moss patches. Rock material warm red-brown
+#B85842 with darker crevasses, patchy leaf-green moss on top, small dust
+particle motion lines curling off the sides suggesting recent momentum. Thick
+4 px cream outline, hard cel shading, 30% black drop shadow. Right side of the
+frame: three smaller thumbnail views — face-on (angry stare), rolling side view
+(motion blur streaks), and a "crushed victim" pose (paw sticking out from under).
+Label each thumbnail in bold rounded-sans navy: "IDLE", "ROLL", "SQUISH". No
+characters, no karts, no environment. Clean concept-sheet illustration.
+ASPECT RATIO / DURATION: 1:1, 1024 x 1024 min. Still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite. Neo turns this into a GLB.
+NOTES: If Sam picks fireball or moving-platform instead (Sam-decision S4),
+rewrite this prompt block accordingly. Fireball would be a floating flame ball
+with cartoon face; moving platform would be a chunky wooden pontoon.
+---
+
+### F8 — "FINAL LAP!" Big Overlay Graphic
+TARGET USE: Screen-fill typographic overlay that flashes for ~1.4 sec when the
+final lap begins. Pairs with A2 sting.
+REFERENCE: MK8 "Final Lap" overlay; CTR:NF final-lap flash.
+STYLE ANCHOR: CTR:NF ARCADE ATTITUDE — chunky retro block typography, orange/
+yellow accents on deep navy.
+
+PROMPT:
+Chunky low-poly cartoon race-overlay graphic, 16:9 aspect, transparent PNG. Huge
+bold arcade-block typography reading "FINAL LAP!" fills 70% of the frame. Letters
+are chunky rounded-stencil, fill amber #F0A628 with cream #FFF6E5 top-highlight
+gradient, 6 px navy #1B2545 outline, 4 px offset black drop shadow, secondary
+outer glow in warm gold #F5C542. Behind the type: a diagonal chevron burst
+pattern in navy on transparent, radial motion lines whipping outward. Two small
+checkered-flag icons in the top-left and bottom-right corners, angled 30 degrees.
+No characters, no karts, no other text. Bold cel-shaded illustration style,
+strong contrast, arcade-poster energy. Background fully transparent so overlay
+can composite on top of live gameplay.
+ASPECT RATIO / DURATION: 16:9, 1920 x 1080. Still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite. May need 2-3 rerolls to
+lock the typography — arcade type is finicky.
+NOTES: Deliver PSD or high-res PNG. Neo will animate the drop-in / drop-out
+tween in engine. If model bakes lens flare, ask for a variant without flare.
+---
+
+### F9 — Countdown 3-2-1-GO Numeral Set (4 frames)
+TARGET USE: Pre-race countdown overlay. 4 separate PNGs shown in sequence.
+Pairs with A1 ("3, 2, 1, GO!").
+REFERENCE: MK8 Lakitu traffic-light start signal (mario kart racing wiki); MK8
+countdown color-coding (blue-3, yellow-2, red-1, rainbow-GO).
+STYLE ANCHOR: MK8-warm HUD register with a traffic-signal color code and
+chunky-numeral typography.
+
+PROMPT (single template — run 4 times, one per frame):
+Chunky low-poly cartoon countdown numeral overlay, 1:1 square, transparent PNG.
+Enormous single glyph "{GLYPH}" centered in the frame in bold rounded-sans, fill
+color {FILL}, 8 px cream #FFF6E5 outline, 6 px navy #1B2545 secondary outline,
+30% black drop shadow, 5 px offset. Behind the glyph a soft radial glow in
+{GLOW_COLOR}, three concentric ripple rings expanding outward. No other text, no
+characters, no karts. Background fully transparent. Cel-shaded flat cartoon
+style.
+
+Placeholder value sets — run once per row:
+| Row | GLYPH | FILL              | GLOW_COLOR              |
+| 1   | 3     | cool blue #4FA9E5 | cool blue soft halo     |
+| 2   | 2     | warm amber #F0A628| amber halo              |
+| 3   | 1     | hot red #D23A3A   | red halo                |
+| 4   | GO!   | leaf green #4FA35A| green + rainbow speckle |
+
+ASPECT RATIO / DURATION: 1:1, 1024 x 1024. 4 still images.
+MODEL SUGGESTION: generate_image, seedream_v5_lite. Batch 4 sequential calls.
+NOTES: "GO!" frame gets the exclamation baked into the glyph. Keep all four
+frames the same visual weight so they animate at consistent size.
+---
+
+### F10 — Item Reel Spinning Strip Graphic (6-frame roulette)
+TARGET USE: 6-frame vertical strip of item-icon frames that the roulette
+animation cycles through during the pickup spin. Fed to race_hud.gd item slot.
+REFERENCE: MK8 item-box roulette animation; classic slot-machine strip.
+STYLE ANCHOR: Chunky low-poly cartoon icons in a stacked vertical strip, framed
+by an amber pill.
+
+PROMPT:
+Chunky low-poly cartoon item-roulette strip, 1:6 vertical aspect (tall thin
+strip). A single amber #F0A628 rounded-pill frame with 4 px cream outline
+contains six item icon slots stacked vertically, evenly spaced. Each slot holds
+one iconic Animal-Kart item glyph on a dark-navy #1B2545 circular disc with
+cream outline. Item order top to bottom: (1) chunky acorn projectile,
+(2) homing-seeker missile with cartoon eye, (3) splat-ball ink blot in
+turquoise, (4) single seed shot, (5) triple seed cluster orbiting a small
+center dot, (6) shield bubble icon. Motion blur streaks bleed between the top
+and bottom slot to imply this strip is spinning through the pill frame at speed.
+Thick 4 px cream outline on every icon, 30% black drop shadow. Background
+transparent. No text, no characters, no karts. Cel-shaded flat cartoon style.
+ASPECT RATIO / DURATION: 1:6 vertical (e.g. 400 x 2400 px). Still image.
+MODEL SUGGESTION: generate_image, seedream_v5_lite. Note: item roster in the
+audit lists 9 items total (acorn, seeker, splat, seed, seed3, shield, skunk,
+carrot, thunder) — we only strip in 6 here for the visible reel; Neo can cycle
+the underlying 9 in code and only show 6 at a time.
+NOTES: Second variant with skunk/carrot/thunder in slots 4-6 may be worth a
+batch call for visual variety. Flag for Sam.
+---
+
+-------------------------------------------------------------------------------------
+AUDIO PROMPTS
+-------------------------------------------------------------------------------------
+
+### A1 — Race Announcer Voice Pack (5 lines)
+TARGET USE: Called from race_hud.gd + race controller at key moments.
+REFERENCE: MK8 announcer register (Fandom voice-lines wiki; Splice audio
+writeup) — warm, playful, mid-range, enthusiastic without shouting.
+STYLE ANCHOR: Friendly PA-announcer register. NOT sports commentator, NOT
+anime shriek.
+
+PROMPT (single voice session, 5 takes back-to-back):
+Voice-model brief: warm mid-range female announcer (Sam confirm S2), family-
+friendly, energetic but never shouty. Slight smile in the voice. American-neutral
+accent. Every line should have a clean 60 ms head and tail of silence, delivered
+punchy and confident. Deliver as 5 separate WAV files at 48 kHz mono, loudness
+-14 LUFS integrated. No music, no effects, no reverb tail. Room tone dry.
+
+Line list — deliver each as its own take:
+1. "Three... two... one... GO!"   (1.4 sec total, count with clear beats,
+   punch "GO!" bright and full)
+2. "Final lap!"                    (0.9 sec, upbeat lift on "lap")
+3. "Winner!"                       (0.7 sec, warm celebratory smile)
+4. "New record!"                   (0.9 sec, delighted-surprise inflection)
+5. "Photo finish!"                 (1.0 sec, playful tension into laugh)
+
+ASPECT RATIO / DURATION: 5 clips, total ~4.9 sec.
+MODEL SUGGESTION: generate_audio via Higgsfield voice-model OR ElevenLabs-style
+voice model. Prefer a single custom voice created once via create_voice so we
+can reuse for future lines. Do NOT create the voice now — Sam approves first.
+NOTES: Batch all 5 takes in one session for tonal consistency.
+---
+
+### A2 — "Final Lap!" Musical Sting (6 sec)
+TARGET USE: Plays under the F8 visual overlay when final lap begins.
+REFERENCE: MK8 Final Lap fanfare (Fuji/Asahi/Nagata/Nagamatsu/Iwata) — tempo
+push, key modulation up a whole step, brass-forward.
+STYLE ANCHOR: Warm brass-fanfare with light synth pad, arcade urgency.
+
+PROMPT:
+Instrumental musical sting, 6 seconds total, no vocals. Style: bright cartoon-
+kart game "final lap" fanfare. Instrumentation: punchy brass ensemble (trumpets +
+horns) leading, light synth-pad bed underneath, tuned percussion (glockenspiel)
+sparkling on the offbeats, snare rim rolls into the downbeats. Structure: bar 1
+= two-note tension pickup (brass swell); bar 2 = drop into main motif (bright
+major key, moderate tempo push around 128-140 BPM); bar 3 = one-step key
+modulation UP; bar 4 = suspended chord tail with cymbal shimmer for clean hand-
+off. Mix bright and confident, mid-range forward so it cuts through a music bed.
+Loudness -14 LUFS integrated. Deliver WAV 48 kHz stereo. No sound effects, no
+voice.
+ASPECT RATIO / DURATION: 6.0 sec.
+MODEL SUGGESTION: generate_audio, Higgsfield music model.
+NOTES: Fade-in must be very short (<100 ms) so it snaps in with F8 overlay.
+Fade-out clean over the last 500 ms.
+---
+
+### A3 — Victory Fanfare (6 sec)
+TARGET USE: Plays over the podium screen after 1st-place finish. Repeats loop-
+safely if podium screen extends.
+REFERENCE: MK8 podium fanfare; CTR:NF race-win jingle.
+STYLE ANCHOR: Bright major-key brass + tuned percussion, two-beat "ta-daaa"
+front, four-beat resolve on tonic.
+
+PROMPT:
+Instrumental victory fanfare, 6 seconds total, no vocals. Style: bright cartoon-
+kart game "you won!" fanfare. Instrumentation: full brass section fanfare
+(trumpets + trombones + horns), tuned percussion (glockenspiel + chimes),
+crash cymbal on hits, timpani doubling the bass line. Structure: bar 1 = the
+classic two-note "ta-daaa!" front-hit (fifth into tonic); bars 2-3 = confident
+descending melodic phrase resolving to tonic; bar 4 = big final crash + sustain
+cymbal shimmer for clean loop point. Key = major, tempo around 110-120 BPM.
+Mix warm, celebratory, cinematic without being over-orchestral. Loudness
+-14 LUFS integrated. Deliver WAV 48 kHz stereo. No sound effects, no voice.
+ASPECT RATIO / DURATION: 6.0 sec.
+MODEL SUGGESTION: generate_audio, Higgsfield music model.
+NOTES: Loop point must be clean at 6.0 sec so it can seamlessly re-trigger if
+podium screen extends past that.
+---
+
+### A4 — Item Pickup Jingles (9 stings, batched)
+TARGET USE: Fires when the item roulette lands on a specific item. One
+distinctive short motif per item. Called from item_manager.gd on pickup.
+REFERENCE: MK8 per-item pickup cue; classic slot-machine ding.
+STYLE ANCHOR: 3-5 note motif, single-instrument or thin ensemble, 0.5 sec each.
+
+PROMPT (single batch of 9 clips — one voice/music session):
+Deliver 9 SHORT instrumental jingles, ~0.5 seconds each, no vocals, no effects
+tail. Each jingle is a distinctive 3-5 note motif on ONE lead instrument (with
+a very light percussion tap allowed). All 9 sit at -18 LUFS integrated so they
+don't spike above the music bed. Deliver as 9 separate WAV files at 48 kHz
+stereo, named clip_01_acorn through clip_09_thunder. No cross-clip similarity
+— every motif must be instantly distinguishable.
+
+Item list — deliver in this order:
+1. clip_01_acorn    — playful wooden xylophone, warm 3-note descending arpeggio
+2. clip_02_seeker   — tense chromatic synth wobble, 4-note rising minor motif
+3. clip_03_splat    — comic slide-whistle down + soft "wet" pluck end
+4. clip_04_seed     — small kalimba pluck, 3-note cheerful up-motif
+5. clip_05_seed3    — same kalimba motif as clip_04, tripled fast in cascade
+6. clip_06_shield   — soft harp arpeggio up, warm major key, protective feel
+7. clip_07_skunk    — comic muted brass "wah wah" descending 3-note gag
+8. clip_08_carrot   — bouncy ukulele strum, one bright staccato chord
+9. clip_09_thunder  — dramatic timpani hit + short cymbal shimmer
+
+ASPECT RATIO / DURATION: 9 clips at 0.5 sec each = 4.5 sec total content.
+MODEL SUGGESTION: generate_audio, Higgsfield SFX/music model. Batch as 9
+sequential calls in one session for tonal consistency.
+NOTES: If the model requires >0.5 sec minimum length, deliver at 0.8 sec each
+and Neo can hard-cut the tail in engine. Keep attack transients sharp so the
+jingle plays before the roulette-land sound.
+---
+
+### A5 — Character Voice Barks (4 racers x 4 lines = 16 clips)
+TARGET USE: Fires on pickup, hit, boost, and race-win events. Called from each
+racer's state machine.
+REFERENCE: MK8 character voice-bark language; CTR:NF character exclamations.
+STYLE ANCHOR: Short, 0.4-0.8 sec each. Mix of one non-verbal species-tag +
+three short English words per racer. Family-friendly warm tone.
+
+PROMPT (four voice sessions — one per racer):
+Voice-model brief per racer: warm cartoon-animal voice, family-friendly, energy
+tuned to species. Each bark 0.4-0.8 sec. Deliver as separate WAV files at 48 kHz
+mono, loudness -14 LUFS integrated. No music, no reverb, no effects tail.
+Clean 60 ms head and tail silence.
+
+Racer #1 — OTTO the hamster (bright, squeaky, plucky, mid-high pitch):
+  o1_pickup  = a cheerful "Squeak!"
+  o1_hit     = a startled "Oof!"
+  o1_boost   = an eager "Let's go!"
+  o1_win     = a triumphant "Yes!!"
+
+Racer #2 — VIX the fox (smooth, confident, slightly sly, mid pitch):
+  v2_pickup  = a sharp "Yip!"
+  v2_hit     = an annoyed "Hey!"
+  v2_boost   = a smooth "Watch this."
+  v2_win     = a satisfied "Told ya."
+
+Racer #3 — PIP the penguin (deep-for-a-penguin, warm, jolly, mid-low pitch):
+  p3_pickup  = a bright "Chirp!"
+  p3_hit     = a comic "Whoops!"
+  p3_boost   = a determined "Onward!"
+  p3_win     = a cheerful "Winner!"
+
+Racer #4 — KOBE the koala (chill, sleepy, mellow, mid-low pitch):
+  k4_pickup  = a mellow "Hmm."
+  k4_hit     = a lazy "Ow, mate."
+  k4_boost   = a chill "Alright."
+  k4_win     = a warm "Sweet as."
+
+ASPECT RATIO / DURATION: 16 clips, total ~10 sec.
+MODEL SUGGESTION: create_voice once per racer (4 custom voices) via voice
+model, then generate the 4 barks per voice. Do NOT create voices now — Sam
+approves brief S3 (verbal/non-verbal mix) and S2 (voice register) first.
+NOTES: If Sam wants pure non-verbal (all species-noises), swap the English
+lines for extended noise patterns ("Squeak-squeak!", "Chirp-chirp!"). Flag S3.
+---
+
+-------------------------------------------------------------------------------------
+BATCHING NOTES
+-------------------------------------------------------------------------------------
+
+VISUAL BATCHES (minimize model reloads + keep style consistency):
+- BATCH V1 — HUD chip set: F1 (ribbon) + F8 (Final Lap!) + F9 (4 countdown
+  frames) + F10 (item-reel strip). All share the "chunky UI overlay on
+  transparent PNG" style. Run in one Higgsfield session so palette locks.
+- BATCH V2 — Cup + selector set: F2 (9 cup icons) + F3 (Grand Prix banner) +
+  F4 (kart-select backdrop). Share the "chunky low-poly game-world
+  illustration" style. Second session, different from V1.
+- BATCH V3 — Character art set: F5 (4 splash cards) + F6 (4 pose sheets). Share
+  the "chunky low-poly character with racer color-code" style. Third session.
+  Reuse racer descriptors across F5/F6 to keep silhouette consistent.
+- SOLO — F7 (hazard) runs alone. Different style (prop concept sheet).
+
+AUDIO BATCHES:
+- BATCH A-VOICE-ANN — A1 announcer pack (5 takes) in ONE voice session, one
+  custom voice. Total ~4.9 sec of audio content.
+- BATCH A-MUSIC — A2 (Final Lap sting) + A3 (Victory fanfare) can share the
+  Higgsfield music-model session so brass timbre stays consistent.
+- BATCH A-SFX — A4 item jingles (9 clips) share one SFX/music session — motifs
+  differ but instrument palette is warm-cartoon-band; keep session tone
+  consistent.
+- BATCH A-VOICE-RACERS — A5 character barks require FOUR separate voice
+  sessions (one custom voice per racer). Each session delivers 4 barks. Do NOT
+  cross-session — voice model consistency matters per racer.
+
+CREDIT/COST ESTIMATE (rough, per Higgsfield pricing):
+- Visual: ~28 image generations across all F1-F10 batches (9 cup icons + ~19
+  other frames + rerolls). Sam should budget for 30-40 image gens.
+- Audio: 5 voice takes (A1) + 2 music stings (A2/A3) + 9 SFX clips (A4) + 16
+  character barks (A5) = 32 audio gens + 5 voice creations (1 announcer +
+  4 racer barks). Sam should budget for ~40 audio calls.
+
+-------------------------------------------------------------------------------------
+END OF PROMPTS v1
+-------------------------------------------------------------------------------------
+Awaiting Sam review. Nothing has been generated.
+
+Prepared by CLOVIS — Genre Research analyst. Ad-hoc prompt-writing pass paired
+with clovis_feature_parity_v1.md and Clover's clover_visual_audit_v1.md.
