@@ -1,0 +1,633 @@
+## ============================================================================
+## RaceTrack — Phase 3 drive scene: builds any roster track (g27: rebuild roster),
+## spawns the kart on the grid, wires camera/HUD/zones.
+## Switch tracks with F1..F9. Racer/kart/wheel switcher same as the arena
+## (1-4 / 5-8 / TAB). R = manual respawn. M = music. J = debug spin.
+## ============================================================================
+extends Node3D
+
+# g27 (Sam): rebuild roster only — F1/F2 switch the two Phase-1 tracks.
+# g30 (Sam track rework): 7 web tracks ported to Godot with scale x2 + width
+# doubled + elev/bank_k added (see track_data.gd). Full 9-track roster live.
+const TRACK_IDS := ["grand_meadow", "canyon_coil", "shores", "starlight", "speedrome", "bramble", "frostfang", "pinwheel", "ember"]
+
+@export var track_id := "grand_meadow"
+
+@onready var kart: Kart = $Kart
+
+var built: TrackBuilder.BuiltTrack = null
+var cam: ChaseCamera
+var hud: RaceHud
+var director: RaceDirector = null
+var _music: AudioStreamPlayer
+# g30 (Sam): live PauseMenu (or null if not paused). Cleared on tree_exited
+# so pressing ESC after CONTINUE re-opens a fresh menu.
+var _pause_menu: PauseMenu = null
+# g38 (Sam gameplay-video ask): live spectator rig (or null in normal races).
+# Kept as scene children so a track reload (load_track) tears them down with
+# the built tree; re-created on the next _ready() spectator branch.
+var _spec_cam: SpectatorCamera = null
+var _spec_ctrl: SpectatorController = null
+
+
+func _ready() -> void:
+	# Phase 5: arriving from the menu — apply the player's selections
+	if Session.from_menu:
+		track_id = Session.track_id
+		kart.racer_id = Session.racer_id
+		kart.kart_id = Session.kart_id
+		kart.wheel_id = Session.wheel_id
+		kart.rebuild()
+	cam = ChaseCamera.new()
+	cam.name = "ChaseCamera"
+	cam.target = kart
+	add_child(cam)
+	cam.make_current()
+	hud = RaceHud.new()
+	hud.name = "HUD"
+	add_child(hud)
+	hud.setup(kart, self)
+	# g21: post-race buttons
+	hud.rematch_pressed.connect(_on_rematch)
+	hud.menu_pressed.connect(_on_menu)
+	# g30: full 9-track roster live. Help text advertises F1-F9 truthfully.
+	hud.help.text = ("Drift: hold Space/RB while steering · taps Shift/A-B · look around: RIGHT STICK (pull back = behind) or Q/LB · R respawn · ESC pause\n"
+			+ "Tracks: F1 meadow  F2 canyon  F3 shores  F4 starlight  F5 speedrome  F6 bramble  F7 frostfang  F8 pinwheel  F9 ember\n"
+			+ "Switch: 1-4 racer  5-8 kart  TAB wheels · J spin test · M music")
+	_music = AudioStreamPlayer.new()
+	var stream := load(Manifest.AUDIO.music_race).duplicate() as AudioStream
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	_music.stream = stream
+	_music.volume_db = linear_to_db(Manifest.AUDIO.music_gain)
+	add_child(_music)
+	_music.play()
+	load_track(track_id)
+
+
+## g43 (Sam): RACE ON THE BLENDER TRACKS. When assets/tracks/track_<id>.glb exists
+## (all 9 do since 2026-07-15), the race uses the Blender-authored GLB for visuals,
+## collider and environment — and keeps the SAME TrackPath math for spawn/AI/ranks,
+## because both ends are generated from track_data.gd. That shared source is the
+## whole reason this swap is possible without touching the director.
+## B toggles back to the classic procedural track and reloads (A/B comparison).
+static var use_blender_tracks := true
+
+## g102: session-persistent user-track selection (KEY_U cycles; "" = off).
+static var user_track_path := ""
+
+
+func _build_track(id: String) -> TrackBuilder.BuiltTrack:
+	# g102 St.5 (flag user_tracks): a selected user track builds CLASSIC from
+	# its dict — grey-box driveable by design (audit §6.6); director, AI,
+	# minimap, respawns and TT ghosts all run off the same dict/path.
+	if user_track_path != "" and FeatureFlags.on("user_tracks"):
+		var ud := UserTrack.load_dict(user_track_path, user_track_path.get_file().begins_with("_dev_"))
+		if not ud.is_empty():
+			return TrackBuilder.build(self, ud)
+		push_warning("[user-tracks] '%s' invalid — using built-in '%s'" % [user_track_path, id])
+		user_track_path = ""
+	var glb := "res://assets/tracks/track_%s.glb" % id
+	if not (use_blender_tracks and ResourceLoader.exists(glb)):
+		if use_blender_tracks:
+			push_warning("[blender-race] no GLB for '%s' — using classic track" % id)
+		return TrackBuilder.build(self, id)
+	var out := TrackBuilder.BuiltTrack.new()
+	out.track = TrackData.by_id(id)
+	out.pal = Manifest.TRACK_PALETTES[out.track.id]
+	out.rig = Manifest.LIGHT_RIGS[out.track.id]
+	out.path = TrackPath.new(out.track, int(out.track.get("samples", 256)))
+	var t := Node3D.new()
+	t.set_script(load("res://scripts/track/blender_track.gd"))
+	t.track_id = id
+	t.name = "Track_" + id
+	add_child(t)
+	out.root = t
+	_verify_path_vs_collider(out)
+	return out
+
+
+## VERIFY, DON'T TRUST: TrackPath and the GLB were built from the same track_data.gd,
+## but camber, cut-and-fill and the bridge lift all happened on the Blender side.
+## Raycast the collider under 64 path points and PRINT the truth. A silent mismatch
+## here is AI karts hovering over (or sunk into) the road at the bridges.
+func _verify_path_vs_collider(bt: TrackBuilder.BuiltTrack) -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_world_3d().direct_space_state
+	var worst := 0.0
+	var worst_t := -1.0
+	var misses := 0
+	for i in 64:
+		var t := float(i) / 64.0
+		var pt := bt.path.point(t)
+		var target := WebConvert.pos(Vector3(pt.x, bt.path.surface_y(t), pt.z))
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+				target + Vector3.UP * 30.0, target + Vector3.DOWN * 60.0))
+		if hit.is_empty():
+			misses += 1
+			continue
+		var dy: float = absf(hit.position.y - target.y)
+		if dy > worst:
+			worst = dy
+			worst_t = t
+	print("[blender-race] path vs GLB collider: worst dy %.2f m at t=%.2f, %d/64 rays missed"
+			% [worst, worst_t, misses])
+	if worst > 1.0 or misses > 0:
+		push_warning("[blender-race] path/collider mismatch — AI karts may float or sink there")
+
+
+func load_track(id: String) -> void:
+	if built != null:
+		built.root.queue_free()
+		built = null
+	if director != null:
+		director.queue_free()
+		director = null
+	track_id = id
+	built = _build_track(id)
+	kart.track_path = built.path
+	# grid spawn just behind the start line
+	# g29 (Sam canyon bug): use surface_y (banked) instead of centerline y so we
+	# don't spawn UNDER the road on hard-banked tracks (canyon_coil t=0 hits MAX_BANK).
+	# g87: pole slot via the shared grid math -- matches the painted grid boxes.
+	var gs: Dictionary = built.path.grid_slot(0)
+	var sp := built.path.point(float(gs.t))
+	var wp := built.path.world_point(float(gs.t), float(gs.lat))
+	wp.y = built.path.surface_y(float(gs.t), float(gs.lat)) + 0.5
+	kart.global_position = wp
+	kart.h = sp.h
+	kart.vh = sp.h
+	kart.rotation.y = sp.h
+	kart.v = 0.0
+	kart.velocity = Vector3.ZERO
+	kart.track_t = float(gs.t)
+	kart.road_y = sp.y
+	kart.boost_t = 0.0
+	kart.reserve = 0.0
+	# zone counts reset: exit signals never arrive from a freed Area3D
+	kart.pad_zones = 0
+	kart.slow_zones = 0
+	kart.spin_t = 0.0
+	kart.slow_t = 0.0
+	kart.respawn_t = 0.0
+	kart.drift_end(true)
+	kart.item = ""
+	kart.item_charges = 0
+	kart.shield = false
+	kart.finished = false
+	kart.reset_physics_interpolation()
+	# g38 (Sam): ChaseCamera is null-swapped out when spectator mode is on.
+	# Snap only if it's still the live camera.
+	if cam != null:
+		cam.snap()
+	_update_info()
+	# Phase 4/6: local referee — countdown, AI field, items, laps, results.
+	# Phase 6: adopt the multiplayer role Session carried in from the lobby.
+	# LOCAL (net_role == "") is the unchanged single-player default.
+	director = RaceDirector.new()
+	director.name = "Director"
+	# g100 St.4 mode framework (THE seam, audit §4.3): Session.race_mode rides
+	# into the director here. LOCAL-only in v1 — MP always runs "race" (the
+	# START message now carries a mode field for the MP follow-up).
+	if Session.net_role == "" and not Session.spectator_mode and FeatureFlags.on("race_modes"):
+		director.race_mode = Session.race_mode
+	if Session.net_role == "host" and Session.net_server != null:
+		director.net_mode = RaceDirector.NetMode.HOST
+		director.server = Session.net_server
+	elif Session.net_role == "client" and Session.net_client != null:
+		director.net_mode = RaceDirector.NetMode.CLIENT
+		director.client = Session.net_client
+	add_child(director)
+	director.setup(built, kart)
+	if not kart.item_pressed.is_connected(_on_item_pressed):
+		kart.item_pressed.connect(_on_item_pressed)
+	director.phase_changed.connect(_on_phase)
+	director.countdown_tick.connect(hud.show_count)  # g88: real 3-2-1 pulses
+	director.acorn_warning.connect(hud.show_acorn_warning)  # g89: 2 s lock blink
+	director.player_item_changed.connect(_on_item_changed)
+	director.mode_info.connect(hud.set_mode_chip)  # g100: knockout/TT chip
+	# (g98 cleanup sweep: the g89/g90 debug auto-item grant lived here —
+	# deleted after Sam's drive verdict. Items now come from boxes only.)
+	hud.results_panel.visible = false
+	hud.minimap.path = built.path
+	hud.minimap.positions = func() -> Array:
+		var out: Array = [Vector2(-kart.global_position.x, -kart.global_position.z)]
+		for a in director.ai:
+			out.append(director._ai_pos(a))
+		return out
+	# g38 (Sam gameplay-video ask): spectator branch — after the director has
+	# spawned the AI field, swap ChaseCamera for the director-view rig. Must
+	# run AFTER director.setup() so director.ai is populated.
+	if Session.spectator_mode:
+		_enter_spectator()
+
+
+## g38 (Sam gameplay-video ask): rebuild the drive scene as a director-view
+## background feed. Approach (b) from the g38 spec: park + hide the player
+## kart, use the 7 AI karts as the follow field. Simplest correct wiring —
+## no phantom-AI kart-internals rework required. (Follow-up ticket: option
+## (a) full-phantom-AI so the player kart also races — would let the field
+## carry the player's chosen racer/kart combo into the recording.)
+func _enter_spectator() -> void:
+	# --- disable player input + hide the parked kart ------------------------
+	# kart.gd reads KartInput.gather() in _physics_process; an autopilot that
+	# returns idle commands is the intended override hook (see kart.gd L140).
+	kart.autopilot = func(_dt: float) -> Dictionary:
+		return {"gas": false, "brake": false, "steer": 0.0,
+				"drift": false, "drift_pressed": false, "tap_pressed": false,
+				"item_pressed": false, "look": false}
+	kart.visible = false
+	kart.set_physics_process(false)
+	# --- swap ChaseCamera for the director rig ------------------------------
+	if cam != null:
+		cam.queue_free()
+		cam = null
+	# g38 (Sam bug): free any prior spectator rig — _enter_spectator() is
+	# re-entered on load_track() (rematch / F-key track hop) so old nodes
+	# would otherwise stack under the scene root.
+	if _spec_cam != null:
+		_spec_cam.queue_free()
+	if _spec_ctrl != null:
+		_spec_ctrl.queue_free()
+	_spec_cam = SpectatorCamera.new()
+	_spec_cam.name = "SpectatorCamera"
+	add_child(_spec_cam)
+	_spec_cam.make_current()
+	# --- reduce HUD to a small SPECTATOR chip + target name -----------------
+	hud.enter_spectator_mode()
+	# --- gather the field: option (b), 7 AI karts in seed order -------------
+	var nodes: Array[Node3D] = []
+	var names: Array[String] = []
+	for a in director.ai:
+		nodes.append(a.node)
+		names.append(String(a.name))
+	# --- controller owns the input + auto-cut-to-winner logic ---------------
+	_spec_ctrl = SpectatorController.new()
+	_spec_ctrl.name = "SpectatorController"
+	add_child(_spec_ctrl)
+	_spec_ctrl.setup(_spec_cam, nodes, names, hud.spectator_chip, director)
+
+
+func _on_item_pressed(dir: int) -> void:
+	director.use_player_item(dir)
+
+
+func _on_item_changed(item: String, charges: int) -> void:
+	if item == "":
+		hud.item_label.text = ""
+	else:
+		var d: Dictionary = Manifest.ITEMS[item]
+		hud.item_label.text = "%s %s%s" % [d.glyph, d.name, (" ×%d" % charges) if charges > 1 else ""]
+
+
+func _on_phase(phase: String) -> void:
+	if phase == "race":
+		hud.show_count(0)  # g88: GO! (big center pop + beep)
+	elif phase == "results":
+		# g21: REMATCH only where a local restart can't desync anyone
+		hud.show_results(director.results,
+				director.net_mode == RaceDirector.NetMode.LOCAL)
+		# g33 (Sam): show the pause menu on race end too — REMATCH replaces
+		# CONTINUE. Ranks stay visible in hud.results_panel behind the overlay.
+		if _pause_menu == null:
+			_pause_menu = PauseMenu.new()
+			_pause_menu.race_over = true
+			_pause_menu.rematch_pressed.connect(_on_rematch)
+			add_child(_pause_menu)
+			_pause_menu.tree_exited.connect(_on_pause_menu_closed)
+
+
+## g21: REMATCH — load_track() is already the live-switch path (frees the
+## director + track, respawns, fresh countdown), so same-track reload = rematch.
+func _on_rematch() -> void:
+	load_track(track_id)
+
+
+func _on_menu() -> void:
+	Session.net_reset()
+	Session.from_menu = false
+	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+
+
+func _process(_dt: float) -> void:
+	if director == null:
+		return
+	hud.lap_label.text = "%s %d/%d" % [GameStrings.LAP, clampi(director.player_lap, 1, RaceDirector.LAPS), RaceDirector.LAPS]
+	hud.pos_label.text = "%s %d/%d" % [GameStrings.POS, director.player_rank, RaceDirector.ai_count + 1]
+	var ms := maxf(0.0, director.clock_ms - director.race_start_ms)
+	hud.timer_label.text = "%d:%05.2f" % [int(ms / 60000.0), fmod(ms / 1000.0, 60.0)]
+	hud.wrong_way.visible = director.wrong_way_t > 1.0
+	if kart.debug_speed:  # g96.2 KEY_Y readout
+		hud.set_speed_debug(kart.speed_debug_text())
+
+
+func _update_info() -> void:
+	var r: Dictionary = Manifest.racer(kart.racer_id)
+	var k: Dictionary = Manifest.kart(kart.kart_id)
+	hud.info.text = "%s  ·  %s  ·  %s" % [built.track.id.to_upper(), r.name, k.name]
+
+
+## g30 (Sam): ESC / gamepad START opens the pause overlay. Uses the ak_pause
+## action already defined in project.godot [input] so we cover keyboard + pad
+## in one branch. Added as a direct child of the scene root (not the HUD
+## CanvasLayer) so it renders above the HUD.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ak_pause") and _pause_menu == null:
+		# g30 fix: accept_event() is a Control method — race_track is a Node3D.
+		# Use the Viewport handler instead so the ESC/START press doesn't fall
+		# through to the F-key racer/kart switcher in _unhandled_key_input.
+		get_viewport().set_input_as_handled()
+		_pause_menu = PauseMenu.new()
+		# g108 SMOOTH OUT gate: only where a mid-run rebuild is safe — a USER
+		# track (runtime-built), LOCAL, plain "race" mode, race actually running.
+		_pause_menu.can_smooth_edit = user_track_path != "" \
+				and FeatureFlags.on("user_tracks") and not Session.spectator_mode \
+				and director != null and director.net_mode == RaceDirector.NetMode.LOCAL \
+				and director.race_mode == "race" and director.phase == "race"
+		_pause_menu.smooth_edit_pressed.connect(_enter_smooth_edit)
+		add_child(_pause_menu)
+		_pause_menu.tree_exited.connect(_on_pause_menu_closed)
+
+
+func _on_pause_menu_closed() -> void:
+	_pause_menu = null
+
+
+# ---- g108 mid-run SMOOTH OUT (Sam: fix the road WHILE test driving) ---------
+# The tree stays PAUSED for the whole edit session, so the run's state is
+# frozen: snapshot ONCE at begin, re-apply the same snapshot after every
+# rebuild. load_track() is the proven live-switch path (F-keys, rematch) —
+# every rebuild goes through it, so director/AI/boxes/minimap/HUD all rewire
+# themselves; we only carry kart + race progress across.
+var _se_undo: Array[String] = []      # JSON history; [0] = state at session start
+# (g108.2: the g108.1 LIVE while-driving brush was REVERTED on Sam's call —
+# "the way it was implemented wont work". Editing happens via the pause
+# menu's SMOOTH OUT only. The fence-ring closure from the same commit STAYS.)
+
+
+func _enter_smooth_edit() -> void:
+	var se := RaceSmoothEdit.new()
+	se.name = "SmoothEdit"
+	se.rt = self
+	add_child(se)
+
+
+func smooth_edit_begin() -> void:
+	_se_undo = [FileAccess.get_file_as_string(user_track_path)]
+
+
+func smooth_edit_apply(center_web: Vector2) -> String:
+	var user_v: Variant = JSON.parse_string(FileAccess.get_file_as_string(user_track_path))
+	if not (user_v is Dictionary):
+		return "could not read the track file"
+	var user: Dictionary = user_v
+	var is_dev := user_track_path.get_file().begins_with("_dev_")
+	# g111 Phase 1 fix (Sam bridge bug): dev-official smoothing edits ONLY the
+	# horizontal line - keep the baked elevation / items / pads (bridges ride the
+	# elevation) so ironing the line cannot flatten a bridge and sink the over-road.
+	var keep_elev: Variant = user.get("elev")
+	var keep_rows: Variant = user.get("item_rows")
+	var keep_pads: Variant = user.get("boost_pads")
+	if not UserTrack.smooth_user_dict(user, center_web):
+		return "this track has no editable drawing (old save format)"
+	if is_dev:
+		if keep_elev != null:
+			user["elev"] = keep_elev
+		if keep_rows != null:
+			user["item_rows"] = keep_rows
+		if keep_pads != null:
+			user["boost_pads"] = keep_pads
+	var err := UserTrack.validate(UserTrack.make_def(user), is_dev)
+	if err != "":
+		return "edit refused: " + err  # never save a track the game would reject
+	if UserTrack.save_user(user, user_track_path.get_file().get_basename()) == "":
+		return "could not write the track file"
+	_se_undo.append(JSON.stringify(user, "\t"))
+	_se_rebuild_and_restore()
+	return "smoothed — keep clicking, UNDO, or DONE to drive"
+
+
+func smooth_edit_undo() -> String:
+	if _se_undo.size() < 2:
+		return "nothing to undo"
+	_se_undo.pop_back()
+	var f := FileAccess.open(user_track_path, FileAccess.WRITE)
+	if f == null:
+		return "could not write the track file"
+	f.store_string(_se_undo[_se_undo.size() - 1])
+	f.flush()
+	_se_rebuild_and_restore()
+	return "undone"
+
+
+func smooth_edit_done() -> void:
+	_se_undo.clear()
+	if cam != null:
+		cam.make_current()
+		cam.snap()
+	get_tree().paused = false
+
+
+func _se_rebuild_and_restore() -> void:
+	# g108.1 (kept through the g108.2 revert): snapshot AT CALL TIME — the
+	# tree is paused during edits so this equals a begin-time snapshot, and
+	# it keeps this function self-contained.
+	var ks := _kart_snapshot()
+	var ds: Dictionary = director.race_snapshot()
+	load_track(track_id)   # rebuilds track + director from the edited file
+	_kart_restore(ks)      # BEFORE race_restore: it reads kart.track_t
+	director.race_restore(ds)
+
+
+## The mid-run fields load_track() resets to grid defaults (director map g108).
+func _kart_snapshot() -> Dictionary:
+	return {"pos": kart.global_position, "h": kart.h, "vh": kart.vh,
+			"rot_y": kart.rotation.y, "v": kart.v, "vel": kart.velocity,
+			"track_t": kart.track_t, "road_y": kart.road_y,
+			"boost_t": kart.boost_t, "reserve": kart.reserve,
+			"drifting": kart.drifting, "drift_dir": kart.drift_dir,
+			"drift_charge": kart.drift_charge, "tap_meter": kart.tap_meter,
+			"tap_count": kart.tap_count, "spin_t": kart.spin_t,
+			"slow_t": kart.slow_t, "respawn_t": kart.respawn_t,
+			"finished": kart.finished, "item": kart.item,
+			"item_charges": kart.item_charges, "shield": kart.shield}
+
+
+func _kart_restore(s: Dictionary) -> void:
+	kart.global_position = s.pos
+	kart.h = s.h
+	kart.vh = s.vh
+	kart.rotation.y = s.rot_y
+	kart.v = s.v
+	kart.velocity = s.vel
+	kart.track_t = s.track_t
+	kart.road_y = s.road_y
+	kart.boost_t = s.boost_t
+	kart.reserve = s.reserve
+	kart.drifting = s.drifting
+	kart.drift_dir = s.drift_dir
+	kart.drift_charge = s.drift_charge
+	kart.tap_meter = s.tap_meter
+	kart.tap_count = s.tap_count
+	kart.spin_t = s.spin_t
+	kart.slow_t = s.slow_t
+	kart.respawn_t = s.respawn_t
+	kart.finished = s.finished
+	kart.item = s.item
+	kart.item_charges = s.item_charges
+	kart.shield = s.shield
+	kart.reset_physics_interpolation()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	# g38 (Sam gameplay-video ask): spectator owns 1..8 (target pick), Q/E
+	# (angle), C (combo cut), LEFT/RIGHT (racer step). Bail out of the
+	# racer/kart switcher so we don't double-fire. F-keys (track swap) still
+	# work — spectator mode explicitly wants track hops for scene variety.
+	if Session.spectator_mode:
+		var kc_spec: int = (event as InputEventKey).physical_keycode
+		if kc_spec >= KEY_F1 and kc_spec <= KEY_F9:
+			var idx_spec: int = kc_spec - KEY_F1
+			if idx_spec < TRACK_IDS.size():
+				load_track(TRACK_IDS[idx_spec])
+			return
+		if kc_spec == KEY_M:
+			_music.stream_paused = not _music.stream_paused
+		return
+	var racers := ["hamster", "fox", "penguin", "koala"]
+	var karts := ["roadster", "speedster", "drifter", "bruiser"]
+	var wheels := ["paw", "whitewall", "neon", "monster"]
+	var kc: int = event.physical_keycode
+	if kc >= KEY_F1 and kc <= KEY_F9:
+		var idx: int = kc - KEY_F1
+		if idx < TRACK_IDS.size():  # g28: roster is smaller than F9 now
+			load_track(TRACK_IDS[idx])
+		else:
+			# g29: surface the silent no-op so Sam doesn't read "wrong track loaded"
+			push_warning("F%d unbound — roster has %d tracks (%s)" % [idx + 1, TRACK_IDS.size(), ", ".join(TRACK_IDS)])
+		return
+	if kc == KEY_B:
+		# g45 (Sam: "replace the old maps, keep them saved"): the CLASSIC procedural
+		# maps are retired from the shipping game but preserved — TrackBuilder and its
+		# stages stay in the repo, and this debug-only toggle is the door back in.
+		if not OS.is_debug_build():
+			return
+		# Blender GLB track <-> classic procedural track, same layout either way.
+		use_blender_tracks = not use_blender_tracks
+		print("[blender-race] %s tracks, reloading %s" % [
+				"BLENDER" if use_blender_tracks else "CLASSIC", track_id])
+		load_track(track_id)
+		return
+	if kc == KEY_T:
+		# g96.1 (Sam: "can I do a button press? not a fan of messing with codes"):
+		# flip the movement_tuning flag LIVE (session-only override — the JSON
+		# files are untouched) and verify the Stage-1 identity contract on
+		# screen: with the stock movement_tuning.json the checksum must be
+		# IDENTICAL in both paths, so the flash says MATCH.
+		if not OS.is_debug_build():
+			return
+		var chk_before := kart.tuning_checksum
+		var tun_on := FeatureFlags.debug_toggle("movement_tuning")
+		kart.rebuild()  # re-runs _load_tuning + reprints the checksum
+		var verdict := "numbers MATCH" if kart.tuning_checksum == chk_before \
+				else "numbers DIFFER (JSON is live-tuned)"
+		kart.flashed.emit("TUNING JSON %s — %s" % ["ON" if tun_on else "OFF", verdict])
+		return
+	if kc == KEY_U:
+		# g102 St.5 (flag user_tracks): cycle user://tracks/*.json, then back
+		# to the built-in roster. First press seeds the shipped example, so a
+		# fresh install drives a user track with ONE key (Sam's button rule).
+		if not OS.is_debug_build() or not FeatureFlags.on("user_tracks"):
+			return
+		UserTrack.ensure_dir_and_example()
+		var files := UserTrack.list_tracks()
+		if files.is_empty():
+			kart.flashed.emit("NO USER TRACKS")
+			return
+		var uidx := files.find(user_track_path)
+		user_track_path = files[uidx + 1] if uidx + 1 < files.size() else ""
+		kart.flashed.emit(("USER TRACK: " + user_track_path.get_file())
+				if user_track_path != "" else "BUILT-IN TRACKS")
+		load_track(track_id)
+		return
+	if kc == KEY_O:
+		# g111 Phase 1 (dev, Sam): EDIT THE OFFICIAL MAPS. Load the CURRENT track's
+		# line into the smooth editor — convert TRACKS[track_id] to an editable
+		# user-dict (builder.stroke from the control pts), force CLASSIC render so
+		# edits show, then pause > SMOOTH OUT irons it. The shipping GLB is
+		# untouched; this only writes a dev user://tracks/_dev_<id>.json. B or U
+		# exits back to the normal maps.
+		if not OS.is_debug_build() or not FeatureFlags.on("user_tracks"):
+			return
+		if user_track_path.get_file().begins_with("_dev_"):
+			# g111.1 (Sam): already editing an official line -> O EXITS back to the
+			# pristine GLB map (the official map was never touched; the smooth only
+			# wrote a user://tracks/_dev_ scratch file). Press O again = fresh copy.
+			user_track_path = ""
+			use_blender_tracks = true
+			kart.flashed.emit("EXIT EDIT - back to the official map")
+			load_track(track_id)
+			return
+		var ed := UserTrack.official_to_editable(track_id)
+		if ed.is_empty():
+			kart.flashed.emit("CAN'T EDIT '%s'" % track_id)
+			return
+		var pth := UserTrack.save_user(ed, "_dev_" + track_id)
+		if pth == "":
+			kart.flashed.emit("EDIT EXPORT FAILED")
+			return
+		user_track_path = pth
+		use_blender_tracks = false  # render the editable classic line, not the GLB
+		kart.flashed.emit("EDIT OFFICIAL %s — pause > SMOOTH OUT" % track_id)
+		load_track(track_id)
+		return
+	if kc == KEY_Y:
+		# g96.2 (Sam: "check what is holding back my kart"): live speed-limiter
+		# readout — every active brake (offroad / item slow / wall / wheelspin /
+		# drift bleed…) names itself on screen the moment it fires.
+		if not OS.is_debug_build():
+			return
+		kart.debug_speed = not kart.debug_speed
+		hud.set_speed_debug("SPEED DEBUG ON — drive…" if kart.debug_speed else "")
+		return
+	if kc == KEY_F10:
+		# Stress cycle (same F-key family as the F1-F9 track swap): 8 -> 25 -> 50 -> 100
+		# karts, then back. AI are data-driven (no physics bodies), so this measures the
+		# real risks: renderer, AI tick, and the O(n^2) pairwise bump pass.
+		var sizes: Array[int] = [7, 24, 49, 99]
+		var cur := sizes.find(RaceDirector.ai_count)
+		RaceDirector.ai_count = sizes[(cur + 1) % sizes.size()]
+		print("[stress] F10: field -> %d karts (you + %d AI), reloading %s" % [
+				RaceDirector.ai_count + 1, RaceDirector.ai_count, track_id])
+		load_track(track_id)
+		return
+	match kc:
+		KEY_1, KEY_2, KEY_3, KEY_4:
+			kart.racer_id = racers[kc - KEY_1]
+		KEY_5, KEY_6, KEY_7, KEY_8:
+			kart.kart_id = karts[kc - KEY_5]
+		KEY_TAB:
+			kart.wheel_id = wheels[(wheels.find(kart.wheel_id) + 1) % wheels.size()]
+		KEY_R:
+			kart.respawn()
+			return
+		KEY_J:
+			kart.apply_spin()
+			return
+		KEY_M:
+			_music.stream_paused = not _music.stream_paused
+			return
+		_:
+			return
+	kart.rebuild()
+	_update_info()
+
+
+## g48 HOUSEKEEPING: g10/g11 forensic white-road probe deleted (113 lines +
+## KEY_T handler + PROBE_R const). The white-road root cause was fixed in g9
+## (sRGB vertex colors in linear Forward+ — see track_surfaces.gd _strip).
+## The probe served its purpose; kept 4 versions past its need. Zero callers
+## remaining after KEY_T removal.

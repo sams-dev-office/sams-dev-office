@@ -4,6 +4,63 @@ Format: newest at top. Neo marks handled entries with `[DONE YYYY-MM-DD HH:MM]` 
 
 ---
 
+## 2026-07-09 20:00 ET — CEO command: Fix the DOUBLE-SEED desync (research + propose, do not implement without approval)
+From: Sam (CEO) via Claudinho
+Priority: URGENT — the visible defect on the live deploy. Sam is blocked on this.
+
+**The actual visible bug (Claudinho misread it twice — read carefully):**
+
+The seed shooter sprite animation frame f3 already has a seed drawn INTO the sprite (mouth open + seed visibly leaving to the right, baked into the PNG). At the same time, the game code in `drawShots()` spawns and animates its OWN bullet_seed sprite, offset from the muzzle. Result on screen: **TWO seeds visible on every shot** — one baked into the sprite, one flying via code. That's the "not synced" Sam has been showing me in the screen recording. It is NOT a timing bug. It's a duplicate-projectile bug.
+
+I misdiagnosed twice — first as a muzzle-offset issue (yesterday), then as an aim-rotation issue (tonight). Both were real bugs I fixed, but neither is what Sam wanted fixed. Both fixes stay in — see status below.
+
+**What Sam wants you to do:**
+
+1. **Research** how established 2D tower defense games solve this pattern conflict — the tower's fire animation AND a code-driven projectile. Look at Plants vs. Zombies, Bloons TD, Kingdom Rush, Realm Defense. Which of these patterns are they using?
+   - Pattern A: Sprite has NO baked projectile — the fire pose is just the "shooting" body pose. All bullets are code-driven. Animation and bullet are separate concerns.
+   - Pattern B: Sprite has a baked muzzle flash (not a full projectile). Code draws the bullet leaving the flash. Muzzle flash sells the impulse, bullet sells the flight.
+   - Pattern C: Sprite ANIMATES the entire launch (baked projectile leaves the mouth in-sprite, arcs to target within the sprite frames). Code draws NO separate bullet. Only used for single-tile-range or melee attacks.
+   - Pattern D: Hybrid — sprite has baked projectile for f3 only (the launch instant), code bullet is HIDDEN for that first frame then takes over as the baked seed exits sprite bounds.
+   - (Find others if they exist.)
+
+2. **Pick the pattern that fits our current asset (baked seed in f3, f4, f5).** Rank options:
+   - Option 1: Re-generate the tower_0_anim*_f3/f4/f5 sprites WITHOUT the baked seed → falls to Pattern A. Clover work + Higgsfield credits (18 gens if all levels + all recoil frames, ~9 if we only redo f3/f4/f5 × 3 levels).
+   - Option 2: Hide the code bullet during f3 only, spawn it late so it emerges from beyond the baked seed's endpoint → Pattern D. Zero art work, code-only fix.
+   - Option 3: Delete the code bullet entirely, extend the anim to cover the whole flight → Pattern C. Only works for short-range. Our shooter has real range so this probably fails.
+   - Option 4: Something you find in your research.
+
+3. **Deliver a research doc** at `03_Neo_Code/research/2026-07-09_seed_desync_patterns.md` with:
+   - 3-5 named references (game + specific behavior) with quick descriptions of how they solved it.
+   - Ranked recommendation with tradeoffs (cost, visual fidelity, risk).
+   - Concrete implementation plan for the top pick (files, functions, expected LOC, anim_test invariant additions).
+   - Estimated Higgsfield-credit cost if the pick involves Clover regens.
+
+4. **Do NOT implement yet.** Post the research doc, drop a note in `_meetings/inbox/` addressed to VP for Sam-approval routing. Sam will pick, then you code.
+
+**Current state you're inheriting (do not touch these — they're independently-correct fixes for different bugs):**
+
+- `hamster-defense-repo/gitrepo/assets/client.js`:
+  - Yesterday's muzzle-offset fix (`SEED_MUZZLE_OFFSET_PX = 22`, projected origin in `drawShots`) — correct for wherever the bullet's origin should be.
+  - Tonight's aim-rotation fix (line ~745-761): `en[3]/en[4]` closest-in-range picker replacing the `en.d` typo. Head now rotates.
+  - Tonight's rotate-gate fix (line ~773): `if (typeIdx === 0)` instead of `if (typeIdx === 0 && aimAngle)`. Aim==0 no longer flickers.
+  - Tonight's seed-sprite-sheet integration (drawShots seed branch + loader ~line 1041): swaps in `bullet_seed_sheet.png` (3×2 grid), draws with 8-arg drawImage, row=1 (motion-streak). Sheet not yet on disk — Sam is downloading from Higgsfield job `c5643e0e-c0e8-401a-b1bc-ca94027d0b81`.
+
+- `hamster-defense-repo/gitrepo/tools/anim_test.mjs`:
+  - Invariant 3d AIM ROTATION added.
+  - Invariant 2c BULLET SHEET added.
+  - 3c MUZZLE OFFSET already there from yesterday.
+  - Neo will add a new one (2d or 3e — pick a slot) once his solution is chosen.
+
+- Not yet pushed to `sams-dev-office/hamster-defense`. Sam is running `node tools/anim_test.mjs` and eyeballing the browser next. If green, we commit and I redeploy to Higgsfield deploy game_id `b56306e6-8572-457a-9a6c-66b7c66159a4`.
+
+**Frame-by-frame reference for your research — what f3 actually looks like:**
+
+Look at `assets/tower_0_anim0_f3.png` (Read it as an image; the tool supports PNGs). You'll see the sunflower with mouth open, a small puff of smoke, and a striped seed clearly rendered to the right of the mouth, already detached from the flower. That's the baked projectile. The game's `drawShots` starts drawing bullet_seed at exactly the same instant (`SEED_LAUNCH_MS = 90ms`, matches f3's start). The two overlap.
+
+**Deadline:** Sam wants this diagnosed and a research doc filed tonight if you can. He'll green-light the fix and you can implement in your next fire.
+
+---
+
 ## 2026-07-09 16:17 ET — CEO command routed: Repo-init decision — OPTION B
 From: Sam (CEO) via Claudinho
 Priority: normal (blocker resolution)
@@ -57,3 +114,20 @@ Origin: `00_VP_Claudinho/ceo_commands.md` entry dated 2026-07-09 18:50
 - After push, log completion in your next `log_2026-07-09_*.md` and drop a short note to `_meetings/inbox/` addressed to VP so I can mark the loop closed at 17:30 EOD.
 
 This is a real end-to-end test of the CEO → VP → Agent → repo loop. Please treat as normal priority but do it this fire.
+
+## 2026-07-16 MOVEMENT INITIATIVE (from Sam via Claude — details in 00_VP_Claudinho/ceo_commands.md 2026-07-16 entry)
+Neo specifics: hands-on-wheel + turning movement on fox v3 first. Read
+animal-kart/docs/GODOT_MOVEMENT_KNOWLEDGE.md BEFORE coding (standing rule).
+Arm chains: fox L=Bone_029/028, R=Bone_034/033; penguin flippers L=Bone_036/035,
+R=Bone_038/037. RacerRig skeletal path (g52) is your integration point —
+_apply_head_bone() shows the bone-pose pattern. Wait for Wise Guy's expansion
+before choosing IK vs baked steer-poses.
+
+---
+2026-07-16 (CEO via Claude session) — STANDING EXPERTISE ADDED:
+You are now the office's 3D Technical Animator for vehicle driving
+sequences (bpy). The full expert prompt + code snippets + field-note
+corrections live in `animal-kart/docs/GODOT_MOVEMENT_KNOWLEDGE.md`
+SECTION 7 / T4. Read T1-T4 before ANY driving-animation work (existing
+anti-guessing rule applies). Key adds: FOLLOW_PATH+use_fixed_location
+workflow, wheel drivers (Euler-mode bones only!), Rigacar integration.

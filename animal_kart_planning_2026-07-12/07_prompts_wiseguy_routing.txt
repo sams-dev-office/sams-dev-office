@@ -1,0 +1,387 @@
+=====================================================================
+WISE GUY - Routing + Credit Preflight v1
+DO NOT GENERATE, awaiting Sam review
+=====================================================================
+Author: Wise Guy (SAM's Development Office)
+Date: 2026-07-12
+Balance verified live: 408.62 credits, Plus plan
+Inputs: prompts_clover_visual_v1.txt (V1-V34, 34 prompts)
+        prompts_clovis_features_v1.txt (F1-F10 visual, A1-A5 audio)
+
+CORRECTION TO PRIOR CLAIM: my earlier "80% is free via 365-day
+unlimited on Plus" was WRONG. That perk applies to the Higgsfield
+WEB app only. Every MCP call burns credits at the exact rates
+below (verified via get_cost:true just now, zero deductions).
+
+=====================================================================
+1. LIVE PREFLIGHTED PRICING (get_cost:true, no credits spent)
+=====================================================================
+
+Image models
+  gpt_image_2       1K low          0.5 credits   (billed rounded to 1)
+  seedream_v5_lite  1K basic        1 credit
+  flux_2 pro        1K              1 credit
+  nano_banana_pro   1K              2 credits
+  nano_banana_pro   2K              2 credits  (same price as 1K!)
+  nano_banana_pro   4K              4 credits
+  nano_banana_2_lite 1K             1 credit    (cheap NBP alternative)
+  recraft_v4_1 utility_vector 1K    2.5 credits
+  outpaint                          2 credits
+
+Audio models (via generate_audio MCP)
+  seed_audio TTS   ~1 sentence      0.2 credits
+  text2speech_v2 elevenlabs         0.15 credits
+
+MCP CANNOT GENERATE (must route external)
+  Music stings (A2 Final Lap, A3 Victory fanfare, V28)  --> freesound.org
+    or Higgsfield WEB app (Sonilo Music is game-pipeline gated in MCP)
+  SFX item jingles (A4 nine pickup stings)              --> freesound.org
+  Crowd loops / ambient beds (Clover audit 9.5/9.6)     --> freesound.org
+
+Key finding: NBP 1K vs 2K costs the same (2cr). Always request 2K on
+NBP hero shots. 4K is 2x price - reserve for V34 master poster only.
+
+=====================================================================
+2. ROUTING HEURISTICS (why each tier gets what)
+=====================================================================
+
+GPT Image 2 low (0.5cr)  - crispest text/typography, cheapest.
+    Route here: any UI plate with baked text or empty text slots,
+    numerals, wordmarks, chip frames, arcade-block overlays.
+Seedream 5.0 Lite basic (1cr) - best chunky low-poly cartoon
+    consistency across sheets. Route here: item icons, concept
+    sheets, trackside furniture, VFX plates, cup icons, track cards.
+Flux.2 Pro (1cr) - best character face consistency across takes.
+    Route here: racer portraits, pose sheets, splash cards.
+Nano Banana Pro 2K (2cr) - marketing hero art with text-rendering.
+    Route here: main menu key art, Steam library icon.
+Nano Banana Pro 4K (4cr) - master painting for capsule crops.
+    Route here: V34 4K poster only.
+outpaint (2cr) - extend an existing hero shot into a wider canvas.
+    Route here: menu backdrops from V26.
+Seed Audio (0.2cr per short line) - voice-over.
+    Route here: A1 announcer, A5 character barks.
+
+=====================================================================
+3. PER-PROMPT ROUTING TABLE (with dedup vs Clover-Clovis overlap)
+=====================================================================
+
+DUPLICATE FLAGS (do NOT gen both, pick one master):
+  V1 victory poses  ==  F6 pose sheets    --> gen ONCE as V1/F6
+  V11 position ribbon ==  F1 8-slot ribbon --> gen ONCE as V11/F1
+  V13 countdown 3-2-1-GO  ==  F9 countdown --> gen ONCE as V13/F9
+
+CLOVER V1-V34
+  V1/F6  Victory poses (4)    Flux.2 Pro, 4-in-1 sheet          1cr
+  V2    Paw-print emblem      GPT Image low                     0.5cr
+  V3    Starting archway     |
+  V4    Finish gate          | BATCH E trackside kit,
+  V5    Crowd stand long     | one 6-in-1 sheet
+  V6    Crowd stand short    | Seedream                         1cr
+  V7    Checkpoint marker    |
+  V8    Directional arrow    |
+  V9    Item icon frame      |
+  V10   Lap counter chip     | BATCH A HUD chip kit,
+  V11/F1 Position ribbon     | one 4-in-1 sheet
+  V12   Minimap frame        | GPT Image low                    0.5cr
+  V13/F9 Countdown 3-2-1-GO  GPT Image low, 2x2 sheet           0.5cr
+  V14   Results-screen frame Seedream                           1cr
+  V15   Item icons (9)       Seedream, 3x3 grid                 1cr
+  V16   Acorn projectile    |
+  V17   Seeker berry        | BATCH C1 Seedream, 2-in-1 sheet   1cr
+  V18   Slick puddle         Seedream                           1cr
+  V19   Shield mesh          Seedream                           1cr
+  V20   Skunk bomb          |
+  V21   Golden carrot       | BATCH C2 Seedream, 3-in-1 sheet   1cr
+  V23   Mystery cube        |
+  V22   Thunder strike      |
+  V24   Pickup grab flash   | BATCH D VFX plates, 3-in-1 sheet  1cr
+  V25   Shield-pop shatter  |
+  V26   Menu key art         Nano Banana Pro 2K                 2cr
+  V27   Track-select cards (9) Seedream, 3x3 grid               1cr
+  V28   Victory fanfare      MUSIC - external freesound.org     0cr MCP
+  V29   Steam main capsule  |
+  V30   Steam vertical cap  | Seedream w/ V26 as image_ref,
+  V31   Steam small capsule | one sheet each                    3cr total
+  V32   Steam library icon   Nano Banana Pro 2K                 2cr
+  V33   Screenshot set (8)   In-engine capture (Neo)            0cr
+  V34   Key art poster 4K    Nano Banana Pro 4K                 4cr
+
+CLOVIS F1-F10 + A1-A5
+  F1    -> covered by V11 above                                 -
+  F2    Cup icons (9)        Seedream, 3x3 grid                 1cr
+  F3    Grand Prix banner    Seedream                           1cr
+  F4    Kart-select backdrop Seedream                           1cr
+  F5    Splash cards (4)     Flux.2 Pro, 4-in-1 sheet           1cr
+  F6    -> covered by V1 above                                  -
+  F7    Rolling boulder      Seedream                           1cr
+  F8    FINAL LAP! overlay   GPT Image low                      0.5cr
+                             (+0.5cr reroll contingency)
+  F9    -> covered by V13 above                                 -
+  F10   Item reel strip      Seedream                           1cr
+  A1    Announcer 5 lines    seed_audio, 5x 0.2cr               1cr
+  A2    Final Lap sting      MUSIC - external freesound.org     0cr MCP
+  A3    Victory fanfare      MUSIC - external freesound.org     0cr MCP
+  A4    Item pickup jingles  SFX/MUSIC - external               0cr MCP
+  A5    Character barks (16) seed_audio, 16x 0.2cr              3.2cr
+
+=====================================================================
+4. BATCH GROUPINGS (each row is ONE generation call)
+=====================================================================
+
+BATCH A - "HUD Chip Kit" (GPT Image low, 4-in-1 sheet)      0.5cr
+    Covers: V9 item frame, V10 lap chip, V11/F1 position ribbon,
+    V12 minimap frame. GPT Image chosen because plates hold placeholder
+    text and shape crispness is text-model territory.
+
+BATCH B - "Item Icon Sheet" (Seedream, 3x3 grid)             1cr
+    Covers V15's 9 items. Highest ROI single call - kills every emoji
+    in one commit.
+
+BATCH C1 - "Item World Set 1" (Seedream, 2-in-1)             1cr
+    V16 acorn + V17 seeker berry.
+BATCH C2 - "Item World Set 2" (Seedream, 3-in-1)             1cr
+    V20 skunk + V21 carrot + V23 mystery cube.
+BATCH C-solo1 - V18 slick puddle (Seedream)                  1cr
+BATCH C-solo2 - V19 shield (Seedream)                        1cr
+
+BATCH D - "VFX Plate Kit" (Seedream, 3-in-1)                 1cr
+    V22 thunder + V24 pickup flash + V25 shield shatter.
+    Style consistency demands one call.
+
+BATCH E - "Trackside Furniture Kit" (Seedream, 6-in-1)       1cr
+    V3 arch + V4 finish + V5 long stand + V6 short stand +
+    V7 checkpoint + V8 arrow. Locks trackside visual language.
+
+BATCH F1 - Countdown (GPT Image low, 2x2 sheet) V13/F9       0.5cr
+BATCH F2 - V14 results panel (Seedream, solo)                1cr
+
+BATCH G - "Character Pose Sheet" V1/F6 (Flux.2 Pro, 4-in-1)  1cr
+    Flux.2 Pro chosen: character consistency > style variety.
+
+BATCH H - V2 paw emblem (GPT Image low, solo)                0.5cr
+    Vector-style decal, crisp geometry, text-model rendering strength.
+
+BATCH I - "Marketing Master Path" (sequenced, gated on V26 sketch)
+    I1. V26 menu key art       Nano Banana Pro 2K            2cr
+    I2. V34 4K master poster    Nano Banana Pro 4K            4cr
+    I3. V29 Steam main capsule  Seedream w/ V26 as image_ref  1cr
+    I4. V30 Steam vertical cap  Seedream w/ V26 as image_ref  1cr
+    I5. V31 Steam small capsule Seedream w/ V26 as image_ref  1cr
+    I6. V32 Steam library icon  Nano Banana Pro 2K            2cr
+
+BATCH J - V27 track-select cards (Seedream, 3x3)             1cr
+
+BATCH K - Clovis feature visuals
+    K1. F2 cup icons (Seedream, 3x3)                         1cr
+    K2. F3 GP banner (Seedream, solo)                        1cr
+    K3. F4 kart-select backdrop (Seedream, solo)             1cr
+    K4. F5 splash cards (Flux.2 Pro, 4-in-1)                 1cr
+    K5. F7 rolling boulder (Seedream, solo)                  1cr
+    K6. F8 FINAL LAP overlay (GPT Image low)                 0.5cr
+        + 0.5cr reroll contingency (Clovis flagged type finicky)
+    K7. F10 item reel strip (Seedream, solo)                 1cr
+
+BATCH L - Voice-over (seed_audio, session-batched)
+    L1. A1 announcer 5 lines                                 1cr
+    L2. A5 character barks 16 lines (4 racers x 4)           3.2cr
+
+BATCH M - MUSIC/SFX external
+    V28, A2, A3, A4  --> freesound.org or Sonilo web app     0cr MCP
+    Sam decides: keep as external OR fire the Higgsfield web
+    app under Plus 365-day unlimited (which DOES cover music).
+
+BATCH N - In-engine capture
+    V33 screenshot set - Neo captures with HUD off           0cr
+
+=====================================================================
+5. GRAND TOTAL (paid MCP credits, one full ship)
+=====================================================================
+
+Visual batches (A through K)
+  A HUD chip kit                     0.5
+  B item icons                       1.0
+  C1+C2+C-solo1+C-solo2 item worlds  4.0
+  D VFX plates                       1.0
+  E trackside kit                    1.0
+  F1 countdown                       0.5
+  F2 results panel                   1.0
+  G character poses                  1.0
+  H paw emblem                       0.5
+  I marketing (I1-I6)               11.0
+  J track cards                      1.0
+  K1 cup icons                       1.0
+  K2 GP banner                       1.0
+  K3 kart-select backdrop            1.0
+  K4 splash cards                    1.0
+  K5 rolling boulder                 1.0
+  K6 FINAL LAP overlay + reroll      1.0
+  K7 item reel strip                 1.0
+                                    ----
+Visual subtotal                     30.0 credits
+
+Audio subtotal (L1 + L2)             4.2 credits
+Music/SFX (external route)           0.0 credits
+
+GRAND TOTAL                         34.2 credits
+
+Post-ship balance: 408.62 - 34.2 = 374.42 credits remaining.
+
+Biggest single line item: BATCH I marketing (11cr), driven by two
+Nano Banana Pro shots at 2K (V26, V32 = 4cr) and one at 4K (V34 = 4cr)
+plus three Seedream capsule crops (3cr). This is the ONLY category
+where Nano Banana Pro is unavoidable - marketing key art is a hero
+shot and gets Steam wishlists.
+
+Second biggest: item world models (4cr) - unavoidable because five
+different 3D projectile silhouettes cannot share one sheet without
+style collision.
+
+=====================================================================
+6. QUALITY-BAR CONCERNS - where the cheap model may not meet MK8/CTR
+=====================================================================
+
+FLAG 1 - F5 Character Splash Cards (Flux.2 Pro, 1cr)
+    Risk: Flux.2 Pro drifts faces between takes. If first gen shows
+    face-drift vs. Clover V1 character sheet, upgrade to Nano Banana
+    Pro 2K per card = 2cr x 4 = 8cr (delta +7cr).
+    Recommendation: gen once, judge, only upgrade if drift is visible.
+
+FLAG 2 - F8 FINAL LAP! Overlay (GPT Image low, 0.5cr)
+    Risk: Clovis explicitly flagged arcade typography as finicky.
+    Contingency: 2-3 rerolls at GPT Image low = up to 1.5cr.
+    Alt: Recraft V4.1 utility_vector at 2.5cr for guaranteed crisp
+    letterforms in a single call. NET NEUTRAL if rerolls hit 2.
+    Recommendation: try GPT Image low first, cap at 3 rerolls,
+    then jump to Recraft.
+
+FLAG 3 - V14 Results Panel (Seedream, 1cr)
+    Risk: complex layout with 8 row dividers + medal slots. Seedream
+    may drift row spacing, forcing manual layout patch. GPT Image low
+    at 0.5cr may render the frame cleaner because rectangles + text
+    plates are text-model strengths.
+    Recommendation: preflight compare both. If GPT Image low reads
+    cleaner, save 0.5cr AND improve quality. Batch with BATCH F1.
+
+FLAG 4 - V26 menu key art at Nano Banana Pro 2K (2cr)
+    Risk: none - this is the exact hero-shot use case NBP is priced
+    for. Bump to 2K not 1K because same price.
+
+FLAG 5 - V34 4K master poster (Nano Banana Pro 4K, 4cr)
+    Risk: 4x price of 1K. Justified only because V29-V32 crop FROM
+    this master; a lower-res master would kneecap the capsules.
+    Recommendation: gen V34 ONLY after Sam signs off on V26 style.
+
+FLAG 6 - V19 Bubble Shield (Seedream, 1cr)
+    Risk: iridescent translucent sphere - Seedream is not built for
+    reflective/translucent. May need Flux.2 Pro rerun at 1cr.
+    Recommendation: try Seedream, +1cr contingency if needed.
+
+FLAG 7 - MUSIC/SFX (V28, A2, A3, A4)
+    Hard block: generate_audio MCP declines general music/SFX. The
+    fanfares and item jingles CANNOT be generated via MCP.
+    Options:
+      (a) Route to freesound.org CC0 packs. 0 credits, 0 turnaround
+          risk, several viable candidates likely exist for kart-game
+          brass fanfares and slot-machine dings.
+      (b) Use Higgsfield WEB app under Sam's Plus plan - unlimited
+          for Sonilo Music at zero marginal cost, but breaks the
+          MCP-only workflow.
+      (c) Skip music generation entirely for v1.40, ship with menu
+          and race beds already in repo.
+    Wise Guy recommendation: (a) for a first pass, (b) only if Sam
+    wants brand-locked signature stings. Do NOT try to sub-in
+    seed_audio for music - it's TTS only.
+
+=====================================================================
+7. RECOMMENDED ORDERING (max ROI first)
+=====================================================================
+
+TIER 1 - Ship these first (biggest visual jump per credit)
+  1. BATCH B    V15 item icons              1.0cr
+     Kills emoji glyphs in every race HUD, single call.
+  2. BATCH A    HUD chip kit                0.5cr
+     Kills debug-UI look on race screen.
+  3. BATCH H    V2 paw emblem               0.5cr
+     Brand mark reused in every later marketing capsule.
+                                            -----
+                     TIER 1 subtotal        2.0cr
+
+TIER 2 - Trackside + celebration (screenshot-shareable build)
+  4. BATCH E    Trackside furniture         1.0cr
+  5. BATCH F1   Countdown 3-2-1-GO          0.5cr
+  6. BATCH F2   Results panel               1.0cr
+  7. BATCH D    VFX plates                  1.0cr
+  8. BATCH G    Character poses (V1/F6)     1.0cr
+                                            -----
+                     TIER 2 subtotal        4.5cr
+
+TIER 3 - Item world + hazards (gameplay polish)
+  9. BATCH C1+C2 item worlds                2.0cr
+  10. BATCH C-solo1+C-solo2 puddle+shield   2.0cr
+  11. BATCH K5   Rolling boulder            1.0cr
+  12. BATCH K7   Item reel strip            1.0cr
+                                            -----
+                     TIER 3 subtotal        6.0cr
+
+TIER 4 - Menus + progression (Grand Prix cups readable)
+  13. BATCH J   Track select cards          1.0cr
+  14. BATCH K1  Cup icons                   1.0cr
+  15. BATCH K2  GP banner                   1.0cr
+  16. BATCH K3  Kart-select backdrop        1.0cr
+  17. BATCH K4  Splash cards                1.0cr
+  18. BATCH K6  FINAL LAP overlay           1.0cr
+                                            -----
+                     TIER 4 subtotal        6.0cr
+
+TIER 5 - Marketing (Steam-ready)
+  19. BATCH I sequence I1-I6               11.0cr
+     (Sam sketch review before I2/V34)
+                                            -----
+                     TIER 5 subtotal       11.0cr
+
+TIER 6 - Audio
+  20. BATCH L1  Announcer VO                1.0cr
+  21. BATCH L2  Character barks             3.2cr
+  22. BATCH M   Music/SFX external          0.0cr
+  23. BATCH N   V33 screenshots (Neo)       0.0cr
+                                            -----
+                     TIER 6 subtotal        4.2cr
+
+Running total after each tier:
+  After T1:  2.0cr  (balance 406.6)
+  After T2:  6.5cr  (balance 402.1)
+  After T3: 12.5cr  (balance 396.1)
+  After T4: 18.5cr  (balance 390.1)
+  After T5: 29.5cr  (balance 379.1)
+  After T6: 33.7cr  (balance 374.9)
+
+Note: Tier subtotals sum to 33.7cr; grand total 34.2cr line above
+includes the F8 reroll contingency of 0.5cr already folded into K6.
+
+=====================================================================
+8. GUARDRAILS (Sam re-reads before green-lighting)
+=====================================================================
+
+DO
+  - Preflight every batch with get_cost:true before spending.
+  - Batch every group of same-style prompts into a single call.
+  - Use V26 as image_ref for V29/V30/V31 capsule crops (Seedream
+    accepts image_references role).
+  - Route V33 screenshots to Neo, not to any gen model.
+  - Route all music/SFX (V28, A2, A3, A4) OUTSIDE the MCP.
+
+DO NOT
+  - Do not default to Nano Banana Pro for anything but marketing
+    hero shots and the library icon. NBP is 2-4x other tiers.
+  - Do not gen at 4K unless the shot is V34 master poster.
+  - Do not use seed_audio for music/SFX - it declines internally.
+  - Do not run V1 AND F6 - they are the same asset. Dedup save 1cr.
+  - Do not run V11 AND F1 - same asset. Dedup save 0.5cr.
+  - Do not run V13 AND F9 - same asset. Dedup save 0.5cr.
+
+Dedup savings already banked: 2.0cr (visible in grand total).
+
+=====================================================================
+END OF ROUTING v1 - awaiting Sam review, nothing generated.
+=====================================================================

@@ -14,3 +14,5 @@ No specific art/platform/monetization constraint from Sam yet. Working assumptio
 - KEEP the two games strictly separate — do NOT cross-pollinate mechanics or IP.
 
 Flag any tension with these assumptions in your next log so VP can escalate to Sam. Otherwise proceed with your 2026-07-10 08:00 scan as planned in your handoff.
+
+## 2026-07-16 MOVEMENT INITIATIVE (from Sam via Claude — details in 00_VP_Claudinho/ceo_commands.md 2026-07-16 entry)

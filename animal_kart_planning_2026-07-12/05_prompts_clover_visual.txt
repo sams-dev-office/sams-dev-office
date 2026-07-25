@@ -1,0 +1,1078 @@
+================================================================================
+CLOVER — Animal Kart Visual Asset Prompts v1
+DO NOT GENERATE YET — awaiting Sam review
+Author: Clover (Design Research & Asset Prompts)
+Date: 2026-07-12
+Source audit: outputs/clover_visual_audit_v1.md
+Reference games: Mario Kart 8 Deluxe (Nintendo, 2017/2022), Crash Team Racing:
+Nitro-Fueled (Beenox/Activision, 2019, PS4/5).
+Item count: 34 numbered prompts (V1-V34) covering the 26 audit MUST slots
+(some slots require multi-item sets: 4 victory poses, 9 item icons, 8 screenshots,
+9 track cards — each rolled into one prompt block).
+================================================================================
+
+
+================================================================================
+STYLE GUIDE — extracted from MK8 Deluxe + CTR: Nitro-Fueled
+================================================================================
+
+WHY THESE TWO. MK8 defines the modern "premium kart" aesthetic ceiling:
+saturated jewel-tone palettes, matte-plastic material response, rounded-cartoon
+geometry, chunky expressive facial rigs. CTR: Nitro-Fueled (Beenox 2019) is the
+counter-example that also reads as premium — matte materials with visible
+scratches/dust, higher contrast lighting, chunky low-poly silhouettes with
+detail BAKED into the texture rather than modeled. Animal Kart's existing
+"chunky low-poly cartoon, matte plastic finish, cel-shaded rim light" direction
+(TRACK_INSPIRATION.md / PORT_ROADMAP) sits between the two — closer to CTR:NF
+on materials, closer to MK8 on face rigs and readability.
+
+COLOR
+- MK8 approach: saturated + jewel tones + one hero highlight per asset. Rarely
+  more than 5 colors per prop before it starts to look busy.
+- CTR:NF approach: matte base + higher local contrast + selective dust and
+  scratch overlays. Still 4-6 colors per prop.
+- Animal Kart rule: 5-color palette per asset, sampled from Manifest
+  TRACK_PALETTES. NEVER invent new colors — sample from the target track.
+
+MATERIAL / SURFACE
+- MK8: baked plastic gloss, soft specular, no visible scratches. Karts read
+  like painted toys.
+- CTR:NF: matte-plastic with light wear — subtle scratches on kart panels,
+  road-dust on lower fenders, rims with fingerprints. Reads "lived-in toy."
+- Animal Kart target: MATTE plastic finish. Cel-shaded rim light on characters
+  and kart parts. Do NOT chase PBR realism. Reflective floor gradient is fine
+  in the garage — never on race assets.
+
+GEOMETRY
+- MK8: rounded-cartoon, high polycount but no sharp corners. Faces are always
+  in half-shadow to avoid the "polygon at the tip of the nose" problem.
+- CTR:NF: chunky low-poly BODIES, higher-density HEADS. Silhouettes are
+  aggressive and readable at any camera distance.
+- Animal Kart rule: chunky low-poly, silhouettes must read at 60m distance
+  (this is the "readability rule" enforced by PORT_ROADMAP).
+
+CHARACTER DESIGN
+- Both games: exaggerated proportions. Head is 25-35% of total height.
+  Big eyes centered on the head, thick brow. Expressive mouth animation.
+  Chest is barrel-shaped, limbs are chunky cylinders.
+- Both games: characters read at a glance from silhouette alone.
+- Animal Kart rule: our 4 racers have LOCKED colors:
+    Nibbles the hamster:  #E8A33D (orange/amber)
+    Vex the fox:          #E05A2B (dark orange/red)
+    Waddles the penguin:  #2B3A67 (dark blue)
+    Nugget the koala:     #9BA5B1 (matte gray, wears Hawaiian shirt g25)
+  ALWAYS include these hex values in character prompts.
+
+LIGHTING
+- Characters (menu/portrait): 3-point studio rig. Key at 45deg front-high,
+  fill at 90deg opposite side (0.4 intensity), rim light at back-top
+  (crisp cel-shaded edge).
+- Tracks (in-game): sun + hemispheric bounce, per-track sun position from
+  LIGHT_RIGS in manifest.gd. No overcast neutral light — every track has a
+  time-of-day mood.
+- Menu/poster art: dramatic single key light + soft rim, backlit atmosphere.
+
+TYPOGRAPHY (HUD)
+- MK8: bubbly bold rounded sans (custom Nintendo face). Chunky, kid-friendly.
+- CTR:NF: chunky retro-arcade — thick strokes, slight italic, extruded feel.
+- Animal Kart rule: bold rounded sans, thick strokes, 2-3px outline, always
+  on a solid or painted plate NEVER free-floating over the road.
+
+ANTI-PATTERNS — reject any generation that shows:
+- Photorealistic humans (no humans at all — animals only)
+- Photoreal PBR materials (metallic, roughness maps making things look real)
+- Gritty / muddy / desaturated palettes
+- Realistic textures (skin pores, fabric weave, tire tread photography)
+- Text with generic system fonts (must always be painted/stylized)
+- Blood, injury, aggression cues (this is family-friendly kart)
+- Vector-flat mobile game look (we are console-tier premium cartoon)
+
+Embed the following universal style anchor in EVERY prompt:
+"chunky low-poly cartoon style, matte plastic finish, cel-shaded rim light,
+crisp readable silhouette at 60m distance, 5-color palette per asset,
+not photorealistic, not gritty, not muddy, no realistic humans,
+no realistic textures"
+
+TRACK PALETTES REFERENCE (from manifest.gd TRACK_PALETTES)
+- grand_meadow:  ground #86C06C road #2E3134 sky #9BD4E4 kerb1 #D64545
+- canyon_coil:   ground #B5651D road #35302B sky #F4A261 kerb1 #F77F00
+- meadow:        ground #86C06C road #4A4E54 sky #9BD4E4 kerb1 #D64545
+- shores:        ground #EFD9A7 road #9B8A6B sky #74C7EC water #53B3CB
+- canyon:        ground #B5651D road #6E5849 sky #F4A261 kerb1 #F77F00
+- starlight:     ground #2F6B45 road #4C4C9D sky #0B0B2B moon-glow #B8B8FF
+- speedrome:     ground #3E7A4E road #3F434A sky #2E3A6E accent #FFD60A/#D65DF2/#4CC9F0
+- bramble:       ground #3E6B35 road #54483C sky #9CD08F kerb1 #C7532F
+- frostfang:     ground #EDF3F7 road #53616E sky #BFD9EA kerb1 #3E92CC
+- pinwheel:      ground #8A6F4D road #5A5148 sky #584B8A kerb1 #E05A2B water #2E5E8C
+- ember:         ground #2B2622 road #3C3A38 sky #1A1210 accent #F2B441/#E25822
+
+CROWD PALETTE (for crowd fascia): #E05A2B #3E92CC #7BC950 #FFD60A #D65DF2
+#F5F0E6 #E8A33D #2E9E83.
+
+================================================================================
+PROMPT BLOCKS — V1 through V34
+================================================================================
+
+### V1 — Victory pose (4 racers) [audit 1.2]
+TARGET USE: 1-frame T-pose replacement for each racer on the podium and results
+screen. Rendered from the existing .glb — this is a POSE REFERENCE not a new
+character.
+REFERENCE: MK8DX post-race podium celebrations; CTR:NF trophy animations.
+STYLE ANCHOR: chunky low-poly cartoon, cel-shaded, celebratory silhouette.
+
+PROMPT:
+"Four separate 3/4 hero-angle pose references for a chunky low-poly cartoon
+kart game, matte plastic finish, cel-shaded rim light, on transparent
+background. FRAME 1: orange amber hamster (color #E8A33D) both paws raised
+overhead in fists, mouth open cheer, tail curled up. FRAME 2: dark orange fox
+(color #E05A2B) one paw up in a sharp point, tail flicked out in an S-curve,
+smug grin. FRAME 3: dark blue penguin (color #2B3A67) both flippers slapping
+together mid-clap, eyes squinted with joy, bouncing pose. FRAME 4: matte gray
+koala (color #9BA5B1) in a red-and-white Hawaiian shirt giving a laid-back
+thumbs-up with one paw, relaxed lean. All four poses face camera at 15deg
+angle. 3-point studio lighting, warm key from front-high. Turntable neutral
+background, transparent PNG output. 4-panel sheet. Not photorealistic,
+not gritty, no realistic humans, no realistic textures."
+
+ASPECT RATIO: 16:9 sheet with 4 quadrants
+NOTES: Sam must confirm koala v1 vs v2 costume before generation. This is a
+POSE REFERENCE — actual in-game pose will be recreated on the .glb rig. Do
+NOT ship generated PNGs into the game; they are animator briefs.
+---
+
+### V2 — Paw-print emblem decal [audit 2.1]
+TARGET USE: Transparent PNG stamped onto kart hoods, sides, and used as
+recurring brand mark (menus, boot splash, buttons).
+REFERENCE: MK8 driver emblems on the "8" side panels; CTR:NF paw prints on
+Coco's kart.
+STYLE ANCHOR: chunky flat vector-style decal, thick outline.
+
+PROMPT:
+"Top-down flat vector paw-print emblem decal for a chunky low-poly cartoon
+kart game. Single 4-toe pad print centered on a transparent background,
+plump rounded pads, one large main pad and four smaller toe pads above it.
+Solid warm cream fill (#F5F0E6), 6px dark charcoal outline (#2E3134).
+Very slight offset drop shadow in same charcoal at 30% opacity, 2px down-right.
+Clean geometric shapes, no texture noise, no gradients. Reads at both 32px
+button size and 512px kart-hood decal size. Transparent PNG. Matte plastic
+finish rendering, no realistic textures, not photorealistic."
+
+ASPECT RATIO: 1:1 (1024x1024)
+NOTES: Generate ONCE at 1024, downscale for all reuse. This asset appears in
+V29-V34 marketing capsules too. Sam decides paw color: cream vs. matte white.
+---
+
+### V3 — Starting archway [audit 4.1]
+TARGET USE: 3D GLB prop planted at every track's start line. Modular so it
+retextures per biome.
+REFERENCE: MK8 Mario Kart Stadium starting arch with banners and lights;
+CTR:NF Papu's Pyramid gate.
+STYLE ANCHOR: chunky low-poly, silhouette-forward, reads at 200m.
+
+PROMPT:
+"3/4 front-angle concept art of a chunky low-poly cartoon starting archway
+for a kart racing game. Two thick trapezoidal support posts (2m wide base,
+tapering upward) supporting a horizontal banner span. Banner reads 'START'
+in bold rounded sans, thick 4px outline. Chunky red kerbs at post base
+(color #D64545), warm cream fascia panels (#F5F0E6), dark charcoal frame
+(#2E3134). Small chunky spotlight cans mounted on top of each post pointing
+inward. Modular design — no fine detail. Silhouette must read at 200m.
+Matte plastic material, cel-shaded rim light, no gloss. Neutral daylight
+lighting for reference render. Transparent background. Not photorealistic,
+not gritty, no realistic textures, chunky low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Concept only — Neo turns into a GLB with retexture-per-track. Banner
+color swaps by TRACK_PALETTES.line/kerb1. Sam decides if arches should say
+'START' in English or a wordmark (paw+chevrons).
+---
+
+### V4 — Finish-line gate [audit 4.2]
+TARGET USE: 3D GLB planted at finish line. Same archway silhouette as V3
+with checkered banner variant.
+REFERENCE: MK8 finish gates with checkered flags; CTR:NF checkered arch at
+finish.
+STYLE ANCHOR: chunky low-poly cartoon, matte, high-contrast checkered.
+
+PROMPT:
+"3/4 front-angle concept art of a chunky low-poly cartoon finish-line gate
+for a kart racing game. Same modular twin-post arch as the starting arch
+(two thick trapezoidal posts). Banner span across the top displays a bold
+black-and-white checkered pattern (8-square repeat), plus a warm cream
+(#F5F0E6) plate below reading 'FINISH' in chunky rounded sans, thick 4px
+charcoal outline (#2E3134). Two small chunky spotlight cans on top corners.
+Post base has red kerb accents (#D64545). Modular design, no fine detail,
+silhouette reads at 200m. Matte plastic finish, cel-shaded rim light.
+Neutral daylight for reference. Transparent background. Not photorealistic,
+not gritty, no realistic textures, chunky low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Should visually rhyme with V3 (same silhouette). Sam decides if a
+"Fireworks / Confetti" prop is attached (yes/no) for victory playback.
+---
+
+### V5 — Crowd stand fascia (long) [audit 4.3]
+TARGET USE: Tileable 3D GLB stand section, 4-tier, painted crowd texture
+on the seat rows. Placed along corner exits for scale.
+REFERENCE: MK8 Mario Kart Stadium tiered crowd; CTR:NF Coco Park stands.
+STYLE ANCHOR: chunky low-poly, painted crowd (NOT animated per-person),
+palette-driven confetti of dots.
+
+PROMPT:
+"Concept sheet for a chunky low-poly cartoon 4-tier stadium stand fascia
+section, side-on and 3/4 view. Tileable 20m-long section, stepped tiers.
+Fascia painted with confetti of chunky rounded dots representing crowd
+heads and shirts — use ONLY these hex colors: #E05A2B, #3E92CC, #7BC950,
+#FFD60A, #D65DF2, #F5F0E6, #E8A33D, #2E9E83. Roughly 60% dot fill, dots
+irregular but readable as a crowd from 100m distance. Warm cream base
+color (#F5F0E6) for the fascia panels, dark charcoal frame (#2E3134),
+red accent stripes (#D64545) at tier dividers. Modular ends flush so the
+piece tiles seamlessly. Matte plastic finish, no realistic textures, no
+photoreal crowd. Chunky low-poly cartoon style, silhouette-forward."
+
+ASPECT RATIO: 16:9 tileable panel + inset 3/4 view
+NOTES: Reuse across ALL 11 tracks with a single color-swap of the base
+color per TRACK_PALETTES. V22 crowd-wave flipbook (SHOULD) reuses this
+same texture.
+---
+
+### V6 — Crowd stand fascia (short) [audit 4.4 — task-listed]
+TARGET USE: 2-tier low-fill stand for track straights and quieter zones.
+REFERENCE: MK8 secondary spectator patches on smaller tracks.
+STYLE ANCHOR: chunky low-poly, less dense crowd fill.
+
+PROMPT:
+"Concept sheet for a chunky low-poly cartoon 2-tier stadium stand fascia
+section, side-on and 3/4 view. Tileable 10m-long section, only two rows
+of seating. Same crowd-dot palette as the long stand (#E05A2B, #3E92CC,
+#7BC950, #FFD60A, #D65DF2, #F5F0E6, #E8A33D, #2E9E83). Roughly 40% dot
+fill — lower density than the long stand to read as a smaller local crowd.
+Warm cream base (#F5F0E6), dark charcoal frame (#2E3134), red divider
+stripe (#D64545). Modular flush ends for tiling. Matte plastic finish,
+cel-shaded rim light. Not photorealistic, chunky low-poly cartoon style."
+
+ASPECT RATIO: 16:9 tileable panel
+NOTES: SHOULD priority per audit but Sam explicitly requested a prompt.
+Consider batching with V5 in the same generation call as a 2-panel sheet.
+---
+
+### V7 — Checkpoint marker [audit 4.5]
+TARGET USE: 3D GLB lit gate placed every ~250m on track. Serves as arrow
+navigation aid + timing checkpoint.
+REFERENCE: MK8 mid-course arrow columns; CTR:NF checkpoint markers.
+STYLE ANCHOR: chunky low-poly, glowing accent, minimal footprint.
+
+PROMPT:
+"Concept sheet for a chunky low-poly cartoon checkpoint marker for a kart
+racing game. Two thin vertical posts (0.4m diameter, 3m tall) flanking the
+road, joined at the top by a slim horizontal spar. Each post has a stacked
+LED-style ring near the top glowing in warm amber (#F2B441). A small
+chunky chevron arrow panel is mounted center of the spar pointing DOWN.
+Warm cream base (#F5F0E6), dark charcoal frame (#2E3134), amber glow
+accent. Matte plastic finish, cel-shaded rim light. Silhouette must read
+at 250m distance. Transparent background reference sheet with front,
+side, and 3/4 views. Not photorealistic, no realistic textures, chunky
+low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Amber glow ring is the only emissive part — driven by shader,
+not baked. Neo can retexture ring color per track from LIGHT_RIGS.disc.
+---
+
+### V8 — Directional arrow sign [audit 4.6]
+TARGET USE: 3D GLB post-mounted arrow sign at every corner apex.
+REFERENCE: MK8 yellow chevron corner signs; CTR:NF track direction arrows.
+STYLE ANCHOR: chunky low-poly, high contrast, unambiguous read.
+
+PROMPT:
+"Concept sheet for a chunky low-poly cartoon directional arrow sign for a
+kart racing game. A short wooden-style post (1.6m tall, chunky octagonal
+cross-section, dark charcoal color #2E3134) supporting a bold arrow-shaped
+panel. Panel is chunky rounded-tip arrow, ~1m long, pointing RIGHT (design
+so it can be mirrored for left corners). Panel fill is bright warm amber
+(#F2B441) with a 6px dark charcoal border (#2E3134) and a single chunky
+white chevron (#F5F0E6) painted on the arrow face. Matte plastic finish,
+cel-shaded rim light. Silhouette reads at 100m. Front, side, 3/4 views on
+transparent background. Not photorealistic, chunky low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Neo mirrors the mesh horizontally for LEFT variant — do not ship
+two prompts. Consider batching V7 + V8 in same call as a "trackside kit"
+sheet.
+---
+
+### V9 — Item icon frame (HUD) [audit 5.1]
+TARGET USE: 128px transparent PNG frame wrapping the current item glyph in
+the race HUD. Replaces the naked emoji.
+REFERENCE: MK8 rounded item slot with slot glow; CTR:NF diamond item slot.
+STYLE ANCHOR: chunky UI plate, rounded corners, subtle rim highlight.
+
+PROMPT:
+"UI element: single item slot frame for a chunky low-poly cartoon kart
+game HUD. 128x128px transparent PNG. Rounded-square plate (18px corner
+radius). Warm cream base fill (#F5F0E6) with a 6px dark charcoal border
+(#2E3134). Inner region has a subtle 4px inset shadow at 25% opacity. On
+top-left corner of the plate, a small chunky paw-print emblem in charcoal.
+On top-right, a slight rim highlight (white 20% opacity, 2px wide).
+Around the outside of the plate, a soft warm-amber glow (#F2B441) at 40%
+opacity, 8px spread — reads as 'item ready.' Empty interior (the game
+will composite the item glyph inside). Matte painted style, no gradients
+except the outer glow, no realistic textures. Not photorealistic."
+
+ASPECT RATIO: 1:1 (128x128 at final size, generate at 512x512)
+NOTES: Batch as a 4-frame sheet with V10, V11, V12 for one generation
+call ("HUD chip kit"). Sam decides: outer glow color per rank or single
+neutral amber.
+---
+
+### V10 — Lap counter chip (HUD) [audit 5.2]
+TARGET USE: Chunky pill graphic behind the "LAP 1/3" label in the top-left
+HUD.
+REFERENCE: MK8 lap counter with rounded background plate.
+STYLE ANCHOR: chunky UI pill, high-contrast text plate.
+
+PROMPT:
+"UI element: horizontal pill-shaped chip for a chunky low-poly cartoon
+kart game HUD. 320x96px transparent PNG. Fully rounded pill shape (48px
+radius on both ends). Warm cream fill (#F5F0E6) with a 6px dark charcoal
+border (#2E3134). Left half of the pill is a slightly darker cream inset
+(hex #E5E0D6) with a small chunky paw-print emblem in charcoal — this is
+the 'LAP' badge. Right half is empty (the game will composite '1/3' text
+inside). Subtle 2px white rim highlight along top edge. Matte painted
+style, no gradients, no realistic textures. Not photorealistic, chunky
+cartoon UI style."
+
+ASPECT RATIO: 10:3 (generate 640x192 for downscale)
+NOTES: Batch with V9, V11, V12. Sam picks font stack for the '1/3'
+composite text — recommend rounded sans (Fredoka, Baloo, or Nunito Bold).
+---
+
+### V11 — Position ribbon (HUD) [audit 5.3]
+TARGET USE: Angled ribbon behind "POS 1/8" in the HUD, with rank-color
+tinting.
+REFERENCE: MK8 position display with prominent 1st/2nd/3rd color coding.
+STYLE ANCHOR: chunky ribbon, angled, medal-tint.
+
+PROMPT:
+"UI element: angled ribbon banner chip for a chunky low-poly cartoon kart
+game HUD. 400x140px transparent PNG. Rectangular ribbon with pointed
+V-notch cut into the RIGHT edge and a small folded-tail on the LEFT edge.
+Slight downward slope of 8 degrees (as if pinned to the screen). Base fill
+is warm cream (#F5F0E6) with a 6px dark charcoal border (#2E3134). Left
+third has a large chunky '1' numeral painted in gold amber (#F2B441) with
+charcoal outline. Right two-thirds empty (game composites '/8' text). Add
+a subtle white rim highlight along the top edge. Generate 3 color variants
+in one sheet: GOLD (fill accent #F2B441 for 1st), SILVER (fill accent
+#B8BEC7 for 2nd), BRONZE (fill accent #C97A44 for 3rd). Matte painted
+style, no gradients, no realistic textures. Not photorealistic."
+
+ASPECT RATIO: 3-panel sheet (each panel 10:3.5)
+NOTES: 3 variants in one generation call. Positions 4-8 use a plain cream
+variant with no accent — generate as a 4th panel or reuse V10 style.
+---
+
+### V12 — Minimap frame (HUD) [audit 5.4]
+TARGET USE: Rounded circular frame wrapping the procedural minimap.
+REFERENCE: MK8 lower-left minimap with rounded frame; CTR:NF radar frame.
+STYLE ANCHOR: chunky rim, paw-print detail.
+
+PROMPT:
+"UI element: circular minimap frame for a chunky low-poly cartoon kart
+game HUD. 512x512px transparent PNG. Ring shape, outer radius 256px,
+inner radius 210px (46px thick ring). Warm cream fill (#F5F0E6) with
+6px dark charcoal border (#2E3134) on both inner and outer edges. On the
+top of the ring, a chunky paw-print emblem embossed in charcoal, framing
+the label 'MAP' in bold rounded sans below it. On the bottom of the ring,
+a small notch for a north-indicator arrow (amber #F2B441). Inner circle
+is fully transparent — the game renders the map inside. Add subtle white
+rim highlight along top-outer edge. Matte painted style, no gradients,
+no realistic textures. Not photorealistic, chunky cartoon UI style."
+
+ASPECT RATIO: 1:1
+NOTES: Batch with V9, V10, V11 in one "HUD chip kit" pass. Sam decides:
+should the ring show the 8 racer position dots (needs 8 tiny slots) or
+stay abstract? Recommend abstract for v1 to reduce revision cost.
+---
+
+### V13 — Countdown 3-2-1-GO numerals (HUD) [audit 5.10]
+TARGET USE: 4 huge painted glyphs displayed center-screen during race
+start countdown. Currently uses generic label text.
+REFERENCE: MK8 chunky rendered "3-2-1-GO" numerals; CTR:NF stylized
+countdown.
+STYLE ANCHOR: chunky painted glyph, extruded feel, drop shadow.
+
+PROMPT:
+"4-panel sheet for a chunky low-poly cartoon kart game race-start
+countdown. Each glyph centered on its own transparent panel, 1024x1024px.
+PANEL 1: giant '3' numeral in bold rounded sans, fill warm cream (#F5F0E6),
+12px dark charcoal outline (#2E3134), 3D extruded look with side-face
+in dark charcoal at 30% opacity implying depth, drop shadow at 8px
+offset in charcoal 40% opacity. PANEL 2: same treatment for '2' with
+fill in amber (#F2B441). PANEL 3: same treatment for '1' with fill in
+red (#D64545). PANEL 4: 'GO!' word (uppercase) with fill in bright
+green (#7BC950), same extruded/outline/shadow style, larger scale to
+fill the panel. Matte painted style, no photoreal materials, no gradients
+inside the glyphs. Not photorealistic, chunky cartoon style. Transparent
+backgrounds."
+
+ASPECT RATIO: 2x2 sheet, each cell 1:1
+NOTES: One generation call gets all 4 glyphs. Sam decides if the GO panel
+should have starburst radials behind (v2 addition — skip for v1).
+---
+
+### V14 — Results-screen frame (HUD) [audit 5.14]
+TARGET USE: Painted panel behind the post-race results VBox listing all 8
+racers, position, time, best-lap. Add medal glyphs per row.
+REFERENCE: MK8 results screen with framed panel and medals; CTR:NF results
+panel with trophy row.
+STYLE ANCHOR: chunky painted parchment feel, medal iconography.
+
+PROMPT:
+"UI element: full results-screen panel frame for a chunky low-poly cartoon
+kart game. 1200x900px transparent PNG. Rounded-rectangle panel (32px
+corner radius) with warm cream fill (#F5F0E6) and 8px dark charcoal
+border (#2E3134). Top of the panel has a chunky ribbon header spanning
+full width, base color amber (#F2B441) with charcoal border, painted
+'RESULTS' text in bold rounded sans white with charcoal outline.
+Interior of the panel shows 8 horizontal row dividers (2px charcoal
+lines), leaving room in each row for racer icon + name + time + medal.
+Row 1 has a chunky gold medal glyph (#F2B441 with charcoal outline) on
+the LEFT; row 2 silver (#B8BEC7); row 3 bronze (#C97A44); rows 4-8 have
+small charcoal numeral badges (4/5/6/7/8). Bottom of the panel has two
+button slots for 'REMATCH' and 'MENU' (empty rounded pill shapes in a
+darker cream #E5E0D6). Matte painted style, no gradients, no realistic
+textures. Not photorealistic, chunky cartoon UI style."
+
+ASPECT RATIO: 4:3
+NOTES: This is the highest-impact single HUD asset — it is the final
+frame every player sees. Sam MUST review composition before generation
+(row spacing, medal placement, button slot geometry). Consider a
+low-fi wireframe mockup first.
+---
+
+### V15 — Item icon set (9 x 256px) [audit 6.1]
+TARGET USE: Replace all 9 emoji glyphs currently used in the HUD item
+slot. Painted flat icons, transparent PNGs.
+REFERENCE: MK8 flat vector item icons on the item slot; CTR:NF weapon
+crate icons.
+STYLE ANCHOR: chunky flat vector, thick outline, single-focus subject.
+
+PROMPT:
+"9-panel item icon sheet for a chunky low-poly cartoon kart racing game.
+Each icon 256x256px on transparent background, chunky flat-vector style,
+6px dark charcoal outline (#2E3134), matte painted fills, no gradients,
+subject centered and reads at 32px thumbnail size.
+ICON 1 (acorn): brown acorn with a green stem-cap, fill #8B5E34 cap,
+#EFD9A7 body. ICON 2 (seeker berry): glowing red berry with a leaf,
+fill #D64545 berry, #7BC950 leaf, small amber halo (#F2B441 40%). ICON 3
+(slick puddle): green oil-slick puddle splash shape, fill #2E9E83.
+ICON 4 (seed pod): single chunky brown seed pod, fill #6F4518, small
+green leaf. ICON 5 (triple seed pods): 3 small seed pods orbiting a
+center dot, fill #6F4518, subtle motion arcs. ICON 6 (bubble shield):
+translucent iridescent sphere, thin cyan rim (#4CC9F0), soft white
+highlight top-left. ICON 7 (skunk bomb): cartoon skunk head silhouette,
+black-and-white stripe (#2E3134 and #F5F0E6), tiny green stink puff
+(#7BC950) above. ICON 8 (golden carrot): chunky gold carrot with green
+leafy top, fill #F2B441 body, #7BC950 leaves, tiny sparkle. ICON 9
+(thunder bolt): jagged lightning bolt, fill amber #FFD60A with charcoal
+outline. Matte painted style, no photoreal materials, no gradients.
+Not photorealistic, chunky cartoon style."
+
+ASPECT RATIO: 3x3 sheet, each cell 1:1
+NOTES: HIGHEST-ROI single call in the entire pass — hits every race
+screen. Sam review essential: are the icon subjects (acorn/berry/etc.)
+locked as final naming or should any be renamed for clarity? Also confirm
+'gold carrot' vs 'star' branding.
+---
+
+### V16 — Acorn world projectile [audit 6.3]
+TARGET USE: 3D GLB fired forward or dropped behind the kart. Small, spins
+in flight, leaves a paw-emblem tail streak.
+REFERENCE: MK8 green shell projectile silhouette; CTR:NF crate projectile.
+STYLE ANCHOR: chunky low-poly, readable silhouette, tail streak baked
+into the GLB.
+
+PROMPT:
+"3/4 concept sheet for a chunky low-poly cartoon acorn world projectile
+for a kart racing game. Roughly 0.4m diameter acorn. Body: rounded oval
+fill #EFD9A7 (warm cream), matte plastic. Cap: chunky ridged brown cap
+#8B5E34 covering the top third. Tiny stem sprout #7BC950 poking from the
+cap. Behind the acorn, a curling ribbon-shaped tail streak with a
+paw-print stamp mid-streak — streak fill in warm cream #F5F0E6 at 60%
+opacity, paw stamp in charcoal #2E3134. Cel-shaded rim light. Front,
+side, 3/4 views on transparent background. Silhouette reads at 60m
+distance. Not photorealistic, no realistic textures, chunky low-poly
+cartoon style, matte plastic finish."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Streak is baked into concept for style — Neo will implement as
+a separate particle in the game (not part of the GLB).
+---
+
+### V17 — Seeker berry world model [audit 6.4]
+TARGET USE: 3D GLB homing projectile with heat-seeker sparkle trail.
+REFERENCE: MK8 red shell homing behavior; CTR:NF homing missile.
+STYLE ANCHOR: chunky low-poly, glowing accent, motion-forward silhouette.
+
+PROMPT:
+"3/4 concept sheet for a chunky low-poly cartoon seeker berry world
+projectile for a kart racing game. Roughly 0.4m diameter berry. Body:
+plump rounded berry, fill in vivid red (#D64545), matte plastic finish.
+Small green leaf (#7BC950) on top. Berry emits a soft amber-orange halo
+(#F2B441 at 40% opacity, 12px spread). Behind the berry, a spark trail
+of 4-5 chunky sparkle particles in amber and yellow (#F2B441 and #FFD60A),
+diminishing in size. Cel-shaded rim light on the berry surface. Front,
+side, 3/4 views on transparent background. Silhouette reads at 60m and
+visually distinguishes from V16 acorn. Not photorealistic, chunky
+low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Halo and sparkle trail are style guidance — implemented as
+shader glow + particles at runtime. Batch V16 + V17 in one generation
+call for style consistency.
+---
+
+### V18 — Slick splat decal + splash [audit 6.5]
+TARGET USE: Ground-plane decal PNG for the puddle on the road, plus a
+particle burst PNG for the impact splash moment.
+REFERENCE: MK8 banana peel on road + squish particle; CTR:NF Nitro crate
+puddle.
+STYLE ANCHOR: chunky flat splat shape, thick outline, high-contrast.
+
+PROMPT:
+"Two-panel asset sheet for a chunky low-poly cartoon kart racing game.
+PANEL 1 (puddle decal, top-down view, 512x512 transparent PNG): irregular
+oil-slick puddle shape, chunky rounded blob outline with several droplet
+teardrops around the edges. Fill in vivid green #2E9E83, 6px dark
+charcoal outline (#2E3134), small white shine highlight (#F5F0E6 at 40%)
+in the upper-left. Flat top-down, matte painted style, no gradients.
+PANEL 2 (splash burst, front view, 512x512 transparent PNG): radial
+splash of 8 chunky teardrops flying outward from a center point, same
+green #2E9E83 fill with charcoal outline. Fits as a single-frame VFX
+plate. Matte painted, no photoreal materials, no realistic textures.
+Not photorealistic, chunky cartoon style."
+
+ASPECT RATIO: 2-panel sheet, each 1:1
+NOTES: Puddle decal composited onto road at spawn point. Splash burst is
+one-shot particle at contact. Sam decides puddle radius (2m game-space).
+---
+
+### V19 — Bubble shield mesh [audit 6.8]
+TARGET USE: Translucent iridescent sphere shader/mesh wrapping the kart
+while shield item is active.
+REFERENCE: MK8 super horn defensive bubble; CTR:NF Aku Aku shield.
+STYLE ANCHOR: cel-shaded translucent sphere, iridescent rim.
+
+PROMPT:
+"3/4 view concept for a chunky low-poly cartoon translucent bubble shield
+sphere for a kart racing game. Roughly 3m diameter sphere. Iridescent
+translucent surface — pale cyan tint (#4CC9F0 at 25% opacity) with
+rainbow-tinted rim (soft pinks #E5A5D6, cyan #4CC9F0, warm yellow
+#FFD60A) blending along the sphere edge. Cel-shaded rim highlight in
+white (#F5F0E6) top-left. Chunky floating soap-bubble film — thick rim,
+mostly-transparent center. Add 3-4 small chunky sparkle glints on the
+surface. Neutral background for reference. Front, 3/4, and top views.
+Matte-painted concept for shader reference — no photoreal PBR, no
+realistic glass texture. Not photorealistic, chunky low-poly cartoon
+style."
+
+ASPECT RATIO: 16:9 3-view sheet
+NOTES: Concept only — Neo implements as a shader on a low-poly sphere.
+Sam confirms: shield covers just kart or also driver head-height.
+---
+
+### V20 — Skunk bomb world model + cloud [audit 6.9]
+TARGET USE: 3D GLB puck dropped behind kart. On impact spawns a green
+stink cloud particle.
+REFERENCE: MK8 fake item box or Bob-omb; CTR:NF TNT crate.
+STYLE ANCHOR: chunky low-poly critter puck, high-contrast striped body.
+
+PROMPT:
+"3/4 concept sheet for a chunky low-poly cartoon skunk bomb for a kart
+racing game. Roughly 0.5m long skunk-shaped puck: rounded stubby body,
+chunky little head with dot eyes and a smug grin, tiny paws tucked under,
+tail curled up. Body has a bold high-contrast stripe pattern: dark
+charcoal #2E3134 with a warm cream #F5F0E6 stripe from nose to tail-tip.
+Small green stink-cloud puff (fill #7BC950, chunky rounded blob) rising
+above the skunk with 3 curved motion arcs. Cel-shaded rim light.
+Also include on the same sheet a separate 'STINK CLOUD' 3-frame flipbook
+of a chunky green cloud expanding then dispersing (frames at 0.3s, 0.6s,
+1.0s life). Front, side, 3/4 views of the skunk. Transparent background.
+Matte plastic finish, not photorealistic, chunky low-poly cartoon style."
+
+ASPECT RATIO: 16:9 concept sheet with inset flipbook
+NOTES: Sam MUST review — is 'skunk' the right item flavor or is it a
+"stink pod" that reads better internationally? Skunks less globally
+readable than shells. Consider renaming pre-generation.
+---
+
+### V21 — Golden carrot world model [audit 6.10]
+TARGET USE: 3D GLB power-up projectile with radial sparkle particle.
+Star-item equivalent — brief invincibility.
+REFERENCE: MK8 star power-up (rainbow flashing); CTR:NF Aku Aku Mask.
+STYLE ANCHOR: chunky low-poly, high-gloss gold, radial sparkle.
+
+PROMPT:
+"3/4 concept sheet for a chunky low-poly cartoon golden carrot power-up
+for a kart racing game. Roughly 0.6m long carrot with the leafy top
+attached. Body: chunky faceted carrot shape with visible low-poly
+facets, fill in bright warm gold (#F2B441) with a slightly darker
+gold band around the shoulder (#C97A44), thin 4px charcoal outline
+(#2E3134). Leafy top: chunky green fronds (#7BC950), 3 leaves.
+Around the carrot, an 8-point radial sparkle burst in warm cream
+(#F5F0E6) with amber (#FFD60A) inner glow at 60% opacity. 4-5 small
+sparkle glints (chunky asterisks) floating around. Cel-shaded rim
+light emphasizing the gold. Front, side, 3/4 views on transparent
+background. Matte plastic finish with a hint of gold sheen but NOT
+photoreal metallic PBR — reads as painted gold toy. Not photorealistic,
+chunky low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Sam decides — 'golden carrot' fits Nibbles-hamster's food theme
+but 'star' is genre-standard. If renaming, do it BEFORE generation.
+---
+
+### V22 — Thundercrack strike [audit 6.11]
+TARGET USE: Vertical lightning bolt VFX + brief screen flash. Shrinks
+victim kart per Mario Kart standard.
+REFERENCE: MK8 lightning item screen-flash; CTR:NF pow-crate lightning.
+STYLE ANCHOR: chunky jagged bolt, high-contrast, screen-flash pairing.
+
+PROMPT:
+"3-frame VFX plate for a chunky low-poly cartoon thundercrack strike for
+a kart racing game. Each frame 1024x1024px transparent PNG.
+FRAME 1 (impact peak): vertical jagged lightning bolt, chunky zigzag
+shape, fill bright warm amber #FFD60A with a 6px white core (#F5F0E6)
+and 12px charcoal outline (#2E3134). Bolt roughly 3m tall in game
+space. Around the bolt origin, a chunky ring of light (#F5F0E6 at 60%
+opacity, 200px diameter). FRAME 2 (post-impact 0.15s): bolt faded to
+30% opacity, ring expanded to 400px, 5-6 chunky sparkle particles
+flying outward. FRAME 3 (post-impact 0.4s): bolt gone, just a fading
+ring at 20% opacity and dispersing sparkles. Matte painted, no
+photoreal materials, no realistic lightning texture. Not photorealistic,
+chunky low-poly cartoon style."
+
+ASPECT RATIO: 3-panel sheet, each 1:1
+NOTES: Screen-flash is a game-side white overlay pulse — not part of
+this asset. Sam confirms: bolt color amber or classic electric blue?
+---
+
+### V23 — Item pickup box (mystery cube) [audit 6.12]
+TARGET USE: 3D GLB rotating floating box on the track. Broken open when a
+racer drives through it. Paw-mark faces.
+REFERENCE: MK8 item box (rainbow question-mark box); CTR:NF crate.
+STYLE ANCHOR: chunky low-poly cube, painted faces, floating.
+
+PROMPT:
+"3/4 concept sheet for a chunky low-poly cartoon mystery item box for a
+kart racing game. Roughly 1m cube. Each face displays a chunky paw-print
+emblem — cream fill (#F5F0E6) paw on a warm amber base (#F2B441), 6px
+dark charcoal outline (#2E3134), thick chunky edge bevels. Edges of the
+cube have a slightly darker amber accent (#E09920). Small chunky
+lightning-bolt icons on the cube corners (subtle detail). Under the
+cube, a soft round shadow disc (#2E3134 at 30% opacity, 1.2m diameter).
+Around the cube, a subtle warm halo (#FFD60A at 25%, 20px spread)
+suggesting the item is 'live' to pick up. Cel-shaded rim light.
+Front, side, 3/4 views on transparent background. Matte plastic finish,
+not photorealistic, chunky low-poly cartoon style."
+
+ASPECT RATIO: 4:3 concept sheet
+NOTES: Cube rotates in game — Neo animates the rotation. Optional
+'broken open' variant should be scoped separately (SHOULD priority).
+---
+
+### V24 — Pickup grab flash [audit 7.10]
+TARGET USE: Bright ring pulse VFX played when a racer picks up an item
+box.
+REFERENCE: MK8 item box burst; CTR:NF crate smash sparkle.
+STYLE ANCHOR: chunky ring particle, flash-then-fade.
+
+PROMPT:
+"3-frame VFX plate for a chunky low-poly cartoon item-pickup flash for a
+kart racing game. Each frame 512x512px transparent PNG.
+FRAME 1 (t=0.0s, peak): chunky white ring (#F5F0E6) 300px diameter,
+20px thickness, bright warm amber inner glow (#FFD60A at 60%).
+6 chunky sparkle particles bursting outward (4-point stars, cream fill,
+charcoal outline). FRAME 2 (t=0.15s): ring expanded to 420px, thinned
+to 12px, opacity 60%, sparkles further out and smaller. FRAME 3 (t=0.3s):
+ring at 500px, 6px thickness, 25% opacity, sparkles dispersing.
+Matte painted, no photoreal materials, no realistic textures. Not
+photorealistic, chunky cartoon VFX style."
+
+ASPECT RATIO: 3-panel sheet, each 1:1
+NOTES: Batch V22, V24, V25 in one VFX generation call — same style,
+same output size, one style pass locks the VFX language.
+---
+
+### V25 — Shield-pop shatter [audit 7.11]
+TARGET USE: Bubble burst particle when the V19 shield absorbs a hit.
+REFERENCE: MK8 super horn burst; CTR:NF Aku Aku expiration.
+STYLE ANCHOR: chunky bubble-shard particle, iridescent tint.
+
+PROMPT:
+"3-frame VFX plate for a chunky low-poly cartoon bubble shield burst for
+a kart racing game. Each frame 512x512px transparent PNG.
+FRAME 1 (t=0.0s, burst): 12 chunky curved shard fragments flying outward
+from center in a 360-degree spread. Each shard is a translucent
+iridescent bubble sliver — pale cyan tint (#4CC9F0 at 40%) with rainbow
+rim (soft pink #E5A5D6, cyan, amber #FFD60A) blending. Small white
+sparkle glints scattered. FRAME 2 (t=0.2s): shards further out, more
+translucent (25% opacity), tumbling. FRAME 3 (t=0.4s): shards nearly
+dispersed, faint sparkles fading. Center of the burst has a soft white
+pulse (#F5F0E6 at 30%, dissipating each frame). Matte painted, no
+photoreal PBR, no realistic glass. Not photorealistic, chunky cartoon
+VFX style."
+
+ASPECT RATIO: 3-panel sheet, each 1:1
+NOTES: Color language MUST match V19 shield (same iridescent palette)
+so player parses this as 'my shield broke.' Batch with V22 and V24.
+---
+
+### V26 — Main menu 2D key art [audit 8.2]
+TARGET USE: Painted poster of all 4 racers in a hero group shot for the
+main menu backdrop. Also serves as capsule source (V29, V30).
+REFERENCE: MK8DX box art group shot; CTR:NF box art.
+STYLE ANCHOR: painted poster, dramatic lighting, dynamic composition.
+
+PROMPT:
+"Painted key-art poster for a chunky low-poly cartoon kart racing game
+titled 'Animal Kart.' Hero group shot: four animal racers in karts,
+arranged in a dynamic diagonal composition. FOREGROUND CENTER: Nibbles
+the orange amber hamster (#E8A33D) driving a chunky roadster kart,
+mouth open in cheer, one paw off the wheel raised in a fist, motion
+blur behind. LEFT: Vex the dark orange fox (#E05A2B) in a speedster
+kart, smug grin, tail flicked out, slightly behind Nibbles. RIGHT:
+Waddles the dark blue penguin (#2B3A67) in a drifter kart, flippers
+gripping the wheel, eyes squinted with joy. BACKGROUND: Nugget the
+matte gray koala (#9BA5B1) in a red Hawaiian shirt driving a bruiser
+kart, laid-back grin. Setting: Grand Meadow track at golden hour —
+green rolling hills (#86C06C ground), warm amber sky (#F4A261/#FFCF99),
+crowd stand fascia in the far right. Chunky low-poly cartoon style,
+matte plastic finish on karts, cel-shaded rim light on characters,
+dramatic warm key light from screen-right, cool blue rim from
+screen-left. Composition frames a clear title-plate area at the top
+center. Painted illustration style, not photorealistic, no realistic
+humans, no realistic textures."
+
+ASPECT RATIO: 16:9 (1920x1080 for menu, upscale for poster use)
+NOTES: HIGHEST SAM-REVIEW ITEM. Sam must approve character order,
+kart matches, camera angle, and title-plate area BEFORE generation.
+Recommend 3 thumbnail sketches from Sam first, then generate the winner.
+Reused as source for V29-V34 marketing capsules.
+---
+
+### V27 — Track-select card art (9 tracks) [audit 8.6]
+TARGET USE: Small painted illustration per track for the 3x3 track picker
+UI on the menu.
+REFERENCE: MK8DX track select tiles with painted vignettes; CTR:NF track
+select tiles.
+STYLE ANCHOR: painted vignette, hero landmark per track, palette-driven.
+
+PROMPT:
+"9-panel track-select card sheet for a chunky low-poly cartoon kart
+racing game. Each card 512x384px on transparent background, painted
+vignette style, chunky low-poly assets, matte plastic finish,
+cel-shaded lighting. Each card frames ONE hero landmark of the track:
+CARD 1 grand_meadow: rolling green hill (#86C06C) with a red-roofed
+windmill, blue sky (#9BD4E4).
+CARD 2 canyon_coil: coiled red-rock canyon (#B5651D) with warm amber
+sky (#F4A261) and a lone saguaro cactus.
+CARD 3 shores: sandy dune beach (#EFD9A7) with a lighthouse and blue
+water (#53B3CB), light blue sky (#74C7EC).
+CARD 4 starlight: moonlit meadow (#2F6B45) with a purple starry sky
+(#0B0B2B / #B8B8FF stars) and a chunky moon.
+CARD 5 speedrome: modern night stadium with dark green infield
+(#3E7A4E) and neon accents in yellow (#FFD60A), pink (#D65DF2), cyan
+(#4CC9F0).
+CARD 6 bramble: overgrown forest track with a twisted-thorn tree,
+green ground (#3E6B35), soft green sky (#9CD08F).
+CARD 7 frostfang: snowy mountain track with a chunky snow pine, pale
+snow ground (#EDF3F7), pale blue sky (#BFD9EA).
+CARD 8 pinwheel: dusk carnival track with a giant pinwheel spinner,
+brown ground (#8A6F4D), warm purple-orange dusk sky (#584B8A/#FF9E6B).
+CARD 9 ember: nighttime industrial track with orange fire and steel
+girders, near-black ground (#2B2622), fire-glow sky (#E25822).
+Each card has a subtle chunky frame border in warm cream (#F5F0E6)
+with a 4px charcoal outline. Small track-name plate at bottom (empty
+for game to composite text). Painted illustration style, chunky
+low-poly cartoon, not photorealistic, no realistic textures."
+
+ASPECT RATIO: 3x3 sheet, each cell 4:3
+NOTES: Palette hex values MUST be respected — cards will sit next to
+the actual in-game 3D and any palette drift will read as broken. Sam
+MUST approve landmark choices per track before generation.
+---
+
+### V28 — Victory fanfare (audio brief) [audit 9.3]
+TARGET USE: 6s musical sting for the podium and results screen when the
+player finishes 1st.
+REFERENCE: MK8DX first-place fanfare (trumpet+drum roll); CTR:NF victory
+theme (funky brass).
+STYLE ANCHOR: warm brass triumphant sting, cartoon-adjacent, no
+orchestral bombast.
+
+PROMPT (audio, not visual — for generate_audio tool):
+"Cartoon kart racing game victory fanfare, 6 seconds. Warm brass section
+(3 trumpets, 1 trombone) plays a triumphant 4-note ascending fanfare
+motif in C major over a rolling snare-drum crescendo. Add a chunky
+timpani hit on the final chord for weight, and a light xylophone flourish
+at the tail. Playful and celebratory, not epic-orchestral. Reference:
+Mario Kart 8 first-place fanfare energy but with slightly more brass
+'wompiness' and cartoon character. Sample rate 48kHz, stereo, WAV output.
+No vocals, no synths, no electronic elements — acoustic brass and
+percussion only. Ends on a clean sustained chord that fades over
+0.5 seconds."
+
+ASPECT RATIO: n/a (audio) — target 6.0s duration
+NOTES: This is the ONE audio item in the MUST list. Sam decides key
+signature and tempo (recommend C major, ~140 BPM). Pair with V4 Loser
+sad-trombone (SHOULD, next pass).
+---
+
+### V29 — Steam main capsule (920x430) [audit 10.1]
+TARGET USE: Steam store main capsule shown on the storefront.
+REFERENCE: MK8DX Nintendo store banner; CTR:NF Steam banner.
+STYLE ANCHOR: hero group shot cropped landscape, tight logo placement.
+
+PROMPT:
+"Steam main capsule for 'Animal Kart' — 920x430px landscape. Cropped
+hero shot of all four animal racers in karts, arranged left to right:
+Vex the dark orange fox (#E05A2B) leaning into a drift, Nibbles the
+orange amber hamster (#E8A33D) front-center taking the lead with paws
+up on the wheel, Waddles the dark blue penguin (#2B3A67) close behind,
+Nugget the matte gray koala (#9BA5B1) in a red Hawaiian shirt drifting
+sideways with sparks. Chunky low-poly cartoon karts, matte plastic
+finish, cel-shaded rim light. Background: Grand Meadow track at golden
+hour (#86C06C green hills, #F4A261 amber sky, crowd stand fascia in
+distance), warm rim light from behind. Left-third reserved for the
+'ANIMAL KART' logo lockup (empty painted area with soft warm vignette).
+Right two-thirds is character action. Dynamic diagonal composition,
+speed lines behind the karts, motion-blur streaks. Painted key-art
+style, not photorealistic, chunky low-poly cartoon, no realistic
+humans, no realistic textures."
+
+ASPECT RATIO: 92:43 (~2.14:1)
+NOTES: Derived from V26 key art. Sam MUST review V26 first — this is
+a crop/re-composition of that piece. Do NOT generate before V26 is
+locked.
+---
+
+### V30 — Steam vertical capsule (748x896) [audit 10.2]
+TARGET USE: Steam store vertical capsule shown on sales/promo pages.
+REFERENCE: MK8DX vertical poster art; CTR:NF vertical box art.
+STYLE ANCHOR: poster-style key art, portrait orientation, logo top.
+
+PROMPT:
+"Steam vertical capsule for 'Animal Kart' — 748x896px portrait poster.
+Full 4-racer group hero pose in portrait format. TOP THIRD: 'ANIMAL
+KART' logo area (empty painted area, warm cream vignette). MIDDLE TWO
+THIRDS: the four animal racers stacked and layered — Nibbles the
+orange amber hamster (#E8A33D) front and center on a chunky roadster
+kart taking a jump, paws off wheel raised in cheer; Vex the dark orange
+fox (#E05A2B) directly behind and slightly left in a speedster;
+Waddles the dark blue penguin (#2B3A67) to the right in a drifter;
+Nugget the matte gray koala (#9BA5B1) in Hawaiian shirt further back
+in a bruiser. Setting: Grand Meadow track at golden hour with amber
+sunset sky (#F4A261 top gradient to #FFCF99 bottom), soft green hills
+(#86C06C), motion-blur speed lines. Chunky low-poly cartoon style,
+matte plastic karts, cel-shaded rim light on characters, dramatic
+warm rim from behind. Painted illustration, not photorealistic, no
+realistic humans, no realistic textures."
+
+ASPECT RATIO: 748:896 (~5:6)
+NOTES: Portrait recomposition of V26. Same review gate — V26 first.
+---
+
+### V31 — Steam small capsule (462x174) [audit 10.3]
+TARGET USE: Steam library grid small capsule.
+REFERENCE: MK8DX library icon; CTR:NF library icon.
+STYLE ANCHOR: extreme crop, hero focus, logo dominant.
+
+PROMPT:
+"Steam small capsule for 'Animal Kart' — 462x174px extreme landscape
+crop. Very tight hero shot: Nibbles the orange amber hamster (#E8A33D)
+front-center in his chunky roadster kart, only the front half of the
+kart visible, mouth open in cheer with paws up. Slightly behind and
+blurred: hint of Vex the fox and Waddles the penguin (silhouette only).
+Background is a warm amber blur (#F4A261) with soft motion streaks.
+LEFT THIRD: 'ANIMAL KART' logo lockup area (empty painted warm cream
+vignette). Chunky low-poly cartoon style, matte plastic, cel-shaded
+rim light. Painted, not photorealistic, no realistic humans, no
+realistic textures."
+
+ASPECT RATIO: 231:87 (~2.66:1)
+NOTES: Very tight — Nibbles is the only fully visible character. Sam
+decides if he leads because he's the mascot. Reuse Nibbles crop from V26.
+---
+
+### V32 — Steam library icon (600x900) [audit 10.4]
+TARGET USE: Single-focus paw-print emblem or hamster hero for library.
+REFERENCE: MK8DX icon (Mario face); CTR:NF icon (Crash face).
+STYLE ANCHOR: single-focus subject, brand-mark clarity.
+
+PROMPT:
+"Steam library icon for 'Animal Kart' — 600x900px portrait. Single-focus
+subject: Nibbles the orange amber hamster (#E8A33D) headshot centered
+in the frame, oversized head with big expressive eyes and a wide open
+cheer mouth, wearing chunky racing goggles pushed up onto his forehead.
+Behind him, a giant painted paw-print emblem (cream #F5F0E6 with dark
+charcoal outline #2E3134) fills the background as a brand mark, subtly
+offset up-and-right. Background wash in warm amber (#F2B441 top,
+#F4A261 bottom, soft vertical gradient). Bottom of the frame has room
+for the 'ANIMAL KART' wordmark. Chunky low-poly cartoon style, matte
+plastic, cel-shaded rim light, dramatic key from front-high. Painted,
+not photorealistic, no realistic humans, no realistic textures."
+
+ASPECT RATIO: 2:3 (600x900)
+NOTES: THIS is the library grid icon everyone sees. Sam MUST review —
+should the icon be Nibbles' face, the paw print alone, or the group?
+Recommend Nibbles face for character-forward branding.
+---
+
+### V33 — Screenshot set (8 curated) [audit 10.5]
+TARGET USE: 8 in-game screenshots for Steam page. These are captured
+from the RUNNING GAME, not generated — this "prompt" is a shot brief.
+REFERENCE: MK8DX Steam-equivalent shot mix; CTR:NF marketing shots.
+STYLE ANCHOR: framed in-game action, no HUD, curated composition.
+
+SHOT BRIEF (NOT for generate_image — for Neo to capture in-engine):
+"Screenshot set of 8 curated captures from Animal Kart, taken with HUD
+hidden and via free-camera:
+SHOT 1: Grand Meadow track at golden hour, hero kart mid-drift with
+orange sparks, crowd stand fascia in background.
+SHOT 2: Garage screen with all 4 racers on the turntable, dramatic
+3-point lighting.
+SHOT 3: Item cast moment — Nibbles firing a red seeker berry forward,
+motion-blur streak.
+SHOT 4: Drift-boost tier 3 (purple sparks) exiting a hairpin.
+SHOT 5: Night Speedrome track showing neon accents and 3-way pack race.
+SHOT 6: Ember bridge with fire-glow lighting and a kart silhouette
+crossing.
+SHOT 7: Minimap prominent in-race shot (only shot where HUD is on).
+SHOT 8: Victory podium scene — Nibbles on gold, Vex on silver, Waddles
+on bronze, fireworks behind.
+All shots 3840x2160 (4K) captured in-engine. Post: mild vignette,
+slight warm color grade toward amber. No AI generation — game capture."
+
+ASPECT RATIO: 16:9 each
+NOTES: Depends on V13 podium art (SHOULD), V1 poses (this list), V15
+item icons (this list) being locked. This is a LAST-STEP marketing item.
+---
+
+### V34 — Key art poster (4K) [audit 10.8]
+TARGET USE: 4K painted poster of all racers + a track vignette. Used as
+capsule source and press-kit hero.
+REFERENCE: MK8DX box art; CTR:NF main promo poster.
+STYLE ANCHOR: painted illustration, dramatic composition, poster feel.
+
+PROMPT:
+"4K painted key-art poster for 'Animal Kart' at 3840x5760 (portrait
+poster). Hero group composition of all four animal racers at full body
+in dynamic action poses, framed against a wide track vignette showing
+Grand Meadow track sweeping into the distance at golden hour.
+FOREGROUND CENTER: Nibbles the orange amber hamster (#E8A33D) launching
+off a ramp in his chunky roadster kart, paws off wheel raised in cheer,
+motion-blur trailing.
+FOREGROUND LEFT: Vex the dark orange fox (#E05A2B) leaning hard into a
+drift, tail flicked out, sparks flying.
+FOREGROUND RIGHT: Waddles the dark blue penguin (#2B3A67) close behind
+Nibbles, flippers gripping wheel, focused stare.
+MID-BACKGROUND: Nugget the matte gray koala (#9BA5B1) in a red Hawaiian
+shirt cruising through a corner smiling.
+DEEP BACKGROUND: rolling Grand Meadow hills (#86C06C), red-roofed
+windmill silhouette, warm amber sunset sky (#F4A261 / #FFCF99),
+soft crowd stand fascia at the horizon.
+Top of poster: reserved painted area for 'ANIMAL KART' logo lockup.
+Bottom-right: reserved space for 'coming to Steam' plate.
+Chunky low-poly cartoon style, matte plastic finish, cel-shaded rim
+light on all characters, dramatic warm key light from screen-right,
+cool blue rim from screen-left. Painted illustration, not
+photorealistic, no realistic humans, no realistic textures."
+
+ASPECT RATIO: 2:3 (3840x5760)
+NOTES: THIS is the master painting from which V29, V30, V31, V32 are
+cropped or recomposed. Sam MUST approve composition sketches BEFORE
+generation. Once V34 is locked, generate V29-V32 as crops of the same
+style pass to guarantee consistency.
+---
+
+================================================================================
+BATCHING RECOMMENDATIONS
+================================================================================
+
+BATCH A — "HUD Chip Kit" (single generation call, 4-panel sheet):
+V9 item icon frame + V10 lap chip + V11 position ribbon (3 rank variants)
++ V12 minimap frame. One call locks the HUD graphic language. ~1 credit.
+
+BATCH B — "Item Icon Sheet" (single call, 3x3 grid):
+V15 all 9 item icons. Highest single-call ROI in the pass — every race
+screen loses emoji glyphs in one commit. ~1 credit.
+
+BATCH C — "Item World Models" (2-call bundle for style consistency):
+V16 acorn + V17 seeker berry (call 1), V20 skunk bomb + V21 golden carrot
++ V23 mystery cube (call 2). V18 slick puddle and V19 shield are style
+outliers — separate calls. ~4 credits total.
+
+BATCH D — "VFX Plate Kit" (single call, 3-frame plates x 3):
+V22 thunder + V24 pickup flash + V25 shield shatter. All same output size
+and style — one call locks VFX visual language. ~1 credit.
+
+BATCH E — "Trackside Furniture Kit" (single call, multi-panel sheet):
+V3 start arch + V4 finish gate + V5 crowd stand long + V6 crowd stand
+short + V7 checkpoint + V8 arrow sign. 6 items in one sheet locks
+trackside visual coherence. ~1 credit.
+
+BATCH F — "Countdown + Results Panel" (2 separate calls):
+V13 countdown 3-2-1-GO in a 2x2 sheet. V14 results panel solo (needs
+full canvas). ~2 credits.
+
+BATCH G — "Character Pose Reference" (single call, 4-panel sheet):
+V1 all 4 victory poses. Pose-reference only, not shipped assets. ~1 credit.
+
+BATCH H — "Emblem Decal" (single call, iconic):
+V2 paw-print alone. Highest reuse asset in the pass. ~1 credit.
+
+BATCH I — "Key Art Master + Capsule Crops" (5 calls, sequenced):
+V26 menu key art (sketch review first), then V34 master poster (sketch
+review), then V29, V30, V31, V32 as capsule crops from V34. Sequenced
+so all marketing shares one visual language. ~5 credits.
+
+BATCH J — "Track-Select Cards" (single call, 3x3 grid):
+V27 all 9 tracks. Palette-critical — Sam must approve landmark choices
+before generation. ~1 credit.
+
+BATCH K — "Audio" (single call, dedicated tool):
+V28 victory fanfare. ~1 audio credit.
+
+BATCH L — "In-Engine Capture" (no generation):
+V33 screenshot set. Neo captures after all other assets ship. 0 credits.
+
+TOTAL ESTIMATED CREDIT COST: ~19 image generation credits + 1 audio.
+
+================================================================================
+ORDERING RECOMMENDATION — sequence for max ROI
+================================================================================
+
+TIER 1 — do these FIRST (biggest visual jump for smallest credit spend):
+  1. BATCH B  V15 item icons  — kills the emoji look every race, HIGHEST ROI
+  2. BATCH A  HUD chip kit    — kills the debug-UI look on race screen
+  3. BATCH H  V2 paw emblem   — brand mark reused across ALL later assets
+
+TIER 2 — do these NEXT (unlock capsule marketing):
+  4. BATCH I  Key art master + capsules (V26 sketch review FIRST)
+  5. BATCH E  Trackside furniture kit (unlocks screenshot-quality tracks)
+
+TIER 3 — polish tier:
+  6. BATCH C  Item world models
+  7. BATCH D  VFX plates
+  8. BATCH F  Countdown + results panel
+  9. BATCH J  Track-select cards
+
+TIER 4 — depends on the above:
+  10. BATCH G Character pose reference (waits for animator schedule)
+  11. BATCH K V28 audio fanfare
+  12. BATCH L V33 screenshots (in-engine, LAST step)
+
+================================================================================
+END OF FILE — awaiting Sam review before ANY generation
+================================================================================

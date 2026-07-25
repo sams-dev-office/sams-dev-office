@@ -1,0 +1,419 @@
+## ============================================================================
+## UserTrack (g102, Fortnite-of-Karts St.5) — THE TrackData-bypass loader.
+## Reads player-authored track JSONs from user://tracks/ and turns them into
+## the same track dict shape track_data.gd ships, so TrackPath + the classic
+## TrackBuilder + director/AI/minimap/respawns all run them UNCHANGED
+## (audit §6.6: the old procedural system IS a runtime generator).
+##
+## Format: a JSON object mirroring a track_data entry. Only "pts" (>= 4
+## [x, z] WEB-space control points) is required — every other key falls back
+## to a NEUTRAL copy of the first built-in track (so no consumer can hit a
+## missing key). Optional "palette"/"light_rig" name an existing Manifest set.
+## House loader discipline: absent/invalid file = {} + push_warning, never
+## crash. Validation: structural checks + the corridor rule (the track must
+## never pass within width+4 m of itself — the track_validator doctrine).
+##
+## St.6 (drive-to-draw creator) will WRITE these files; St.7 shares them.
+## This stage: no UI — race_track's KEY_U debug key cycles the folder.
+## ============================================================================
+class_name UserTrack
+
+const DIR := "user://tracks"
+const EXAMPLE_RES := "res://assets/tracks/user_example_track.json"
+
+# g108: THE smoothing math, moved here from TrackBuilderPanel so the builder's
+# brush and the mid-race SMOOTH OUT (race_track/race_smooth_edit) share ONE
+# implementation — one math, N consumers (the house doctrine).
+const BRUSH_R := 60.0       # smooth circle radius (world metres)
+const SMOOTH_W := 0.5       # per-pass blend strength at the circle's centre
+const MAX_PTS := 280        # validate() caps pts at 300 — stay under
+const CURVE_PASSES: Array[int] = [0, 1, 2]  # SHARP / SMOOTH / FLOWING
+
+
+## Sorted list of user track files (absolute user:// paths).
+static func list_tracks() -> Array[String]:
+	var out: Array[String] = []
+	var d := DirAccess.open(DIR)
+	if d == null:
+		return out
+	for f in d.get_files():
+		if f.get_extension() == "json":
+			out.append(DIR + "/" + f)
+	out.sort()
+	return out
+
+
+## First-run seeding: make the folder and drop the shipped example in it, so
+## KEY_U works on a fresh install without anyone hand-writing JSON.
+static func ensure_dir_and_example() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	if not list_tracks().is_empty():
+		return
+	var src := FileAccess.open(EXAMPLE_RES, FileAccess.READ)
+	if src == null:
+		push_warning("[user-tracks] shipped example missing: " + EXAMPLE_RES)
+		return
+	var dst := FileAccess.open(DIR + "/user_example.json", FileAccess.WRITE)
+	if dst != null:
+		dst.store_string(src.get_as_text())
+		print("[user-tracks] seeded ", DIR, "/user_example.json")
+
+
+## Load + validate one user track. Returns {} on any problem (warned, never
+## fatal — the caller keeps the current track).
+static func load_dict(path: String, skip_corridor := false) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		push_warning("[user-tracks] missing: " + path)
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_warning("[user-tracks] unreadable: " + path)
+		return {}
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if not (parsed is Dictionary):
+		push_warning("[user-tracks] invalid JSON (not an object): " + path)
+		return {}
+	var user: Dictionary = parsed
+	var def := make_def(user)
+	if not user.has("id"):
+		def["id"] = path.get_file().get_basename()
+	var err := validate(def, skip_corridor)
+	if err != "":
+		push_warning("[user-tracks] '%s' rejected: %s" % [path, err])
+		return {}
+	print("[user-tracks] loaded '", def.id, "' (", (def.pts as Array).size(), " points) from ", path)
+	return def
+
+
+## NEUTRAL template merge: user keys overlay a deep copy of the first
+## built-in track, so every key any build stage reads exists (g102; the g103
+## builder shares this path so editor preview == race build).
+static func make_def(user: Dictionary) -> Dictionary:
+	var def: Dictionary = (TrackData.TRACKS[0] as Dictionary).duplicate(true)
+	for k in user:
+		def[k] = user[k]
+	def["id"] = String(user.get("id", "user_track"))
+	return def
+
+
+## g103: write a builder/user dict to user://tracks/<name>.json. Returns the
+## path, or "" on failure (warned).
+static func save_user(user: Dictionary, filename: String) -> String:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var path := DIR + "/" + filename + ".json"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("[user-tracks] cannot write " + path)
+		return ""
+	f.store_string(JSON.stringify(user, "\t"))
+	print("[user-tracks] saved ", path)
+	return path
+
+
+## g111 Phase 1 (dev, Sam): convert an OFFICIAL track (TrackData.TRACKS[id]) into
+## an editable user-dict so the smooth brush / mid-run SMOOTH OUT can iron the GP
+## maps. Official "pts" are raw control points (Catmull-Rom-smoothed by TrackPath)
+## = exactly what builder.stroke wants; curve 0 = 0 chaikin passes so pts == stroke
+## (the line is UNCHANGED until you brush it). elev/items/pads are mapped from
+## lap-fraction t to the nearest stroke index (approximate — refine later).
+## Returns {} if the track has no usable pts.
+static func official_to_editable(track_id: String) -> Dictionary:
+	var src: Dictionary = {}
+	for tv: Variant in TrackData.TRACKS:
+		var td: Dictionary = tv
+		if String(td.get("id", "")) == track_id:
+			src = td.duplicate(true)
+			break
+	if src.is_empty():
+		return {}
+	var pv: Variant = src.get("pts")
+	if not (pv is Array) or (pv as Array).size() < 4:
+		return {}
+	var pts: Array = pv
+	var n: int = pts.size()
+	var stroke: Array = []
+	for p: Variant in pts:
+		var pa: Array = p
+		stroke.append([float(pa[0]), float(pa[1])])
+	var elev_i: Array = []
+	for e: Variant in (src.get("elev", []) as Array):
+		var ea: Array = e
+		elev_i.append([clampi(int(round(float(ea[0]) * n)), 0, n - 1), float(ea[1])])
+	var items_i: Array = []
+	for it: Variant in (src.get("item_rows", []) as Array):
+		items_i.append(clampi(int(round(float(it) * n)), 0, n - 1))
+	var pads_i: Array = []
+	for padv: Variant in (src.get("boost_pads", []) as Array):
+		var pd: Dictionary = padv
+		pads_i.append(clampi(int(round(float(pd.get("t", 0.0)) * n)), 0, n - 1))
+	src["builder"] = {
+		"stroke": stroke, "elev_i": elev_i, "items_i": items_i,
+		"pads_i": pads_i, "curve": 0,
+	}
+	src["id"] = "_dev_" + track_id
+	return src
+
+
+# ---- g110 St.7: gamertag profile + author export + featured week -----------
+const PROFILE_PATH := "user://profile.json"
+const EXPORT_DIR := "user://tracks/export"
+const FEATURED_RES := "res://assets/config/featured_track.json"
+
+
+static func gamertag() -> String:
+	if not FileAccess.file_exists(PROFILE_PATH):
+		return ""
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PROFILE_PATH))
+	return String((d as Dictionary).get("gamertag", "")) if d is Dictionary else ""
+
+
+static func save_gamertag(tag: String) -> void:
+	var f := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify({"gamertag": tag}))
+
+
+## St.7(b) export bundle: the track JSON + the author's VALIDATE RUN ghost
+## (user://ghosts/<id>.json, written by the TT machinery) merged into ONE
+## shareable file in user://tracks/export/ — Sam's curation inbox; promoting
+## one = copying it into assets/config/featured_track.json. Returns the
+## written path, or an error message prefixed "!" (Trackmania Author-Medal
+## pattern: no finished run on your own track, no share).
+static func export_with_author(user: Dictionary, tag: String) -> String:
+	var id := String(user.get("id", "my_track"))
+	var gpath := "user://ghosts/%s.json" % id
+	if not FileAccess.file_exists(gpath):
+		return "!finish a VALIDATE RUN on '%s' first — the export carries your medal time" % id
+	var gv: Variant = JSON.parse_string(FileAccess.get_file_as_string(gpath))
+	if not (gv is Dictionary) or not ((gv as Dictionary).get("samples") is Array):
+		return "!ghost file unreadable — redo the VALIDATE RUN"
+	var g: Dictionary = gv
+	user["author"] = {"gamertag": tag, "time_ms": float(g.get("time_ms", 0.0)),
+			"racer": String(g.get("racer", "fox")), "kart": String(g.get("kart", "roadster")),
+			"wheel": String(g.get("wheel", "paw")), "samples": g.get("samples", [])}
+	DirAccess.make_dir_recursive_absolute(EXPORT_DIR)
+	var tag_file := ""
+	for ch in tag.to_lower():
+		tag_file += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else "_"
+	var path := "%s/%s_by_%s.json" % [EXPORT_DIR, id, tag_file]
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return "!could not write " + path
+	f.store_string(JSON.stringify(user, "\t"))
+	print("[st7] exported ", path)
+	return path
+
+
+## TRACK OF THE WEEK: {} unless the featured_week flag is on AND the shipped
+## file is a valid AUTHORED track (a full track JSON with an "author" block —
+## i.e. an export bundle Sam promoted). Flag off = tile + plaque vanish clean.
+static func load_featured() -> Dictionary:
+	if not FeatureFlags.on("featured_week"):
+		return {}
+	if not FileAccess.file_exists(FEATURED_RES):
+		return {}
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(FEATURED_RES))
+	if not (v is Dictionary):
+		return {}
+	var d: Dictionary = v
+	if not (d.get("author") is Dictionary) or not (d.get("pts") is Array):
+		return {}  # placeholder / not-yet-promoted file
+	if validate(make_def(d)) != "":
+		return {}
+	return d
+
+
+# ---- g108 smoothing core (shared: builder brush + mid-race SMOOTH OUT) -----
+
+## g104 Chaikin corner cutting on a CLOSED loop of [x, y] pairs. Each pass cuts
+## every elbow at 1/4 and 3/4; resamples down to MAX_PTS if doubling blows the
+## validator cap. (Moved from TrackBuilderPanel._smooth_pts in g108.)
+static func chaikin(pts: Array, passes: int) -> Array:
+	var out := pts
+	for _p in passes:
+		if out.size() < 3:
+			break
+		var nxt: Array = []
+		var n := out.size()
+		for i in n:
+			var a: Array = out[i]
+			var b: Array = out[(i + 1) % n]
+			nxt.append([float(a[0]) * 0.75 + float(b[0]) * 0.25,
+					float(a[1]) * 0.75 + float(b[1]) * 0.25])
+			nxt.append([float(a[0]) * 0.25 + float(b[0]) * 0.75,
+					float(a[1]) * 0.25 + float(b[1]) * 0.75])
+		out = nxt
+	if out.size() > MAX_PTS:
+		var dec: Array = []
+		for i in MAX_PTS:
+			dec.append(out[int(float(i) * out.size() / float(MAX_PTS))])
+		out = dec
+	return out
+
+
+## One smooth-brush pass + arc respace + marker remap (g107 + g107.4 math,
+## moved here in g108). Points within BRUSH_R of `center` relax toward their
+## loop-neighbour midpoint (linear edge falloff, neighbours from a pre-pass
+## copy), then the loop respaces to uniform arc length so the road paint's
+## sample density stays even; marker indices follow their arc fraction.
+## Returns {"stroke": Array[Vector2], "elev": Dictionary, "items": Dictionary,
+## "pads": Dictionary}.
+static func smooth_stroke_pass(stroke_in: Array[Vector2], elev: Dictionary,
+		items: Dictionary, pads: Dictionary, center: Vector2) -> Dictionary:
+	var n := stroke_in.size()
+	var stroke: Array[Vector2] = stroke_in.duplicate()
+	if n >= 4:
+		var old: Array[Vector2] = stroke_in.duplicate()
+		for i in n:
+			var d: float = old[i].distance_to(center)
+			if d >= BRUSH_R:
+				continue
+			var mid: Vector2 = (old[(i - 1 + n) % n] + old[(i + 1) % n]) * 0.5
+			stroke[i] = old[i].lerp(mid, SMOOTH_W * (1.0 - d / BRUSH_R))
+	# uniform arc respace (g107.4) — same shape, evenly spread points
+	var m := stroke.size()
+	if m < 4:
+		return {"stroke": stroke, "elev": elev, "items": items, "pads": pads}
+	var cum: Array[float] = [0.0]
+	var total := 0.0
+	for i in m:
+		total += stroke[i].distance_to(stroke[(i + 1) % m])
+		cum.append(total)
+	if total < 1.0:
+		return {"stroke": stroke, "elev": elev, "items": items, "pads": pads}
+	var out: Array[Vector2] = []
+	var seg := 0
+	for i in m:
+		var s := total * float(i) / float(m)
+		while cum[seg + 1] < s:
+			seg += 1
+		var seg_len := cum[seg + 1] - cum[seg]
+		var f := 0.0 if seg_len <= 0.0 else (s - cum[seg]) / seg_len
+		out.append(stroke[seg].lerp(stroke[(seg + 1) % m], f))
+	return {"stroke": out,
+			"elev": _remap_marks(elev, cum, total, m),
+			"items": _remap_marks(items, cum, total, m),
+			"pads": _remap_marks(pads, cum, total, m)}
+
+
+## Marker index k sat at arc fraction cum[k]/total; uniform respacing puts that
+## fraction at index round(fraction * m) — same WORLD spot, new number.
+static func _remap_marks(d: Dictionary, cum: Array[float], total: float, m: int) -> Dictionary:
+	var out: Dictionary = {}
+	for k: int in d:
+		if k < m:
+			out[int(roundf(cum[k] / total * float(m))) % m] = d[k]
+	return out
+
+
+## g108: apply ONE smooth pass to a SAVED user-track dict, in place — the
+## mid-race SMOOTH OUT entry point. Mutates builder.stroke/elev_i/items_i/
+## pads_i AND regenerates the top-level pts/elev/item_rows/boost_pads exactly
+## the way the builder's SAVE does, so builder <-> race stay in lockstep.
+## Returns false (untouched) for legacy/hand-written files with no v2 stroke.
+static func smooth_user_dict(user: Dictionary, center: Vector2) -> bool:
+	var bv: Variant = user.get("builder")
+	if not (bv is Dictionary):
+		return false
+	var b: Dictionary = bv
+	if not (b.get("stroke") is Array):
+		return false
+	var stroke: Array[Vector2] = []
+	for p: Variant in (b.stroke as Array):
+		stroke.append(Vector2(float((p as Array)[0]), float((p as Array)[1])))
+	var elev: Dictionary = {}
+	for e: Variant in (b.get("elev_i", []) as Array):
+		elev[int((e as Array)[0])] = float((e as Array)[1])
+	var items: Dictionary = {}
+	for i: Variant in (b.get("items_i", []) as Array):
+		items[int(i)] = true
+	var pads: Dictionary = {}
+	for i2: Variant in (b.get("pads_i", []) as Array):
+		pads[int(i2)] = true
+	var r := smooth_stroke_pass(stroke, elev, items, pads, center)
+	# write the builder block back
+	var stroke2: Array[Vector2] = r.stroke
+	var elev2: Dictionary = r.elev
+	var items2: Dictionary = r.items
+	var pads2: Dictionary = r.pads
+	var sj: Array = []
+	for p2 in stroke2:
+		sj.append([p2.x, p2.y])
+	b["stroke"] = sj
+	var ej: Array = []
+	var n := maxi(stroke2.size(), 1)
+	var rows: Array = []
+	var pads_j: Array = []
+	var elev_t: Array = []
+	for i3 in stroke2.size():
+		if elev2.has(i3):
+			ej.append([i3, float(elev2[i3])])
+			elev_t.append([float(i3) / n, float(elev2[i3])])
+		if items2.has(i3):
+			rows.append(float(i3) / n)
+		if pads2.has(i3):
+			pads_j.append({"t": float(i3) / n, "len": 14.0})
+	b["elev_i"] = ej
+	var items_j: Array = []
+	var pads_i_j: Array = []
+	for i4 in stroke2.size():
+		if items2.has(i4):
+			items_j.append(i4)
+		if pads2.has(i4):
+			pads_i_j.append(i4)
+	b["items_i"] = items_j
+	b["pads_i"] = pads_i_j
+	# regenerate the race-facing keys (same math as the builder's SAVE)
+	var raw: Array = []
+	for p3 in stroke2:
+		raw.append([p3.x, p3.y])
+	user["pts"] = chaikin(raw, CURVE_PASSES[clampi(int(b.get("curve", 1)), 0, CURVE_PASSES.size() - 1)])
+	user["elev"] = elev_t
+	user["item_rows"] = rows
+	user["boost_pads"] = pads_j
+	return true
+
+
+## "" = good; anything else = the reason (also the St.6 editor's error line).
+static func validate(def: Dictionary, skip_corridor := false) -> String:
+	var pts: Variant = def.get("pts")
+	if not (pts is Array) or (pts as Array).size() < 4:
+		return "needs a \"pts\" list of at least 4 [x, z] points"
+	if (pts as Array).size() > 300:
+		return "too many points (max 300)"
+	for p: Variant in (pts as Array):
+		if not (p is Array) or (p as Array).size() < 2 \
+				or not ((p as Array)[0] is float or (p as Array)[0] is int) \
+				or not ((p as Array)[1] is float or (p as Array)[1] is int):
+			return "every pts entry must be [x, z] numbers"
+		if absf(float((p as Array)[0])) > 3000.0 or absf(float((p as Array)[1])) > 3000.0:
+			return "points must stay within +/-3000 m"
+	var w := float(def.get("width", 24.0))
+	if w < 8.0 or w > 40.0:
+		return "width must be 8..40 m"
+	if int(def.get("laps", 3)) < 1 or int(def.get("laps", 3)) > 10:
+		return "laps must be 1..10"
+	# g111 Phase 1 (dev): official maps have bridges (legit self-crossings,
+	# elevation-separated) that this flat-XZ corridor rule can't tell from a real
+	# clash, so the dev edit-official path skips it. The structural checks above
+	# still run; official maps are trusted (they ship).
+	if skip_corridor:
+		return ""
+	# CORRIDOR RULE (track_validator doctrine): the loop must never pass
+	# within width+4 m of itself, or karts cross between passes / the seam
+	# machinery meets frostfang-median conditions. Sampled at 256 points,
+	# neighbours (|i-j| <= 16 around the ring) exempt.
+	var tp := TrackPath.new(def, 256)
+	var pts2: Array[Vector2] = []
+	for i in 256:
+		var pp: Dictionary = tp.point(float(i) / 256.0)
+		pts2.append(Vector2(pp.x, pp.z))
+	var lim := w + 4.0
+	for i in 256:
+		for j in range(i + 17, 256):
+			var ring := mini(j - i, 256 - (j - i))
+			if ring <= 16:
+				continue
+			if pts2[i].distance_to(pts2[j]) < lim:
+				return "track passes too close to itself near point %d (corridor %.0f m)" % [i, lim]
+	return ""

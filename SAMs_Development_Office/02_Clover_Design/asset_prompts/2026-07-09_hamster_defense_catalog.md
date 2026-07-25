@@ -70,3 +70,13 @@ Meta og:image on the marketplace listing may lag due to caching (still showed th
 2. Publish requires `generate_image` CDN URLs; raw uploads via `media_upload` are not accepted as cover/logo.
 3. Model gets server-mapped: requesting `nano_banana_pro` produced results tagged `nano_banana_2`.
 4. Reference-image workflow (media_id → generate_image with role "image") preserves illustration style well but may drift on exact text glyphs — verify text spelling in the returned image before publishing.
+
+---
+
+## Follow-up: 2026-07-10 07:30 Pattern A regen attempt (failed → manual pivot)
+
+- Attempted flux_kontext (models_explore rank #1 for surgical edit) on `tower_0_anim0_f3` to remove baked seed.
+- Job id: `530cc89c-1607-488a-913d-97e94fb23987`, 1.5 credits, result at `hf_20260710_111306_530cc89c-....png`.
+- Failed drop-in: solid blue bg instead of alpha; puff of smoke deleted; slight character drift.
+- Pivoted to manual pixel edit — see `2026-07-10_hamster_defense_manual_edit_spec.md`.
+- Lesson: for surgical alpha-channel edits on game sprites, natural-language prompt models are the wrong tool. Manual erasers or scripted color-masking are more reliable and cheaper. Reserve Higgsfield gens for from-scratch asset creation, not "remove object X from existing sprite Y."
