@@ -143,3 +143,13 @@ corrections live in `animal-kart/docs/GODOT_MOVEMENT_KNOWLEDGE.md`
 SECTION 7 / T4. Read T1-T4 before ANY driving-animation work (existing
 anti-guessing rule applies). Key adds: FOLLOW_PATH+use_fixed_location
 workflow, wheel drivers (Euler-mode bones only!), Rigacar integration.
+
+---
+2026-08-25 15:40 (CEO via Cowork session, routed by Claudinho) — HAMSTER SURVIVOR REPO, STANDING:
+The Hamster Survivor codebase you work on is now
+  https://github.com/sams-dev-office/Hamster-Survivor-Mobile   (branch master)
+Read its CLAUDE.md first every fire (decisions, 6 always-on rules, milestones), then docs/TODO.md.
+Desktop repo sams-dev-office/Hamster-Survivor is frozen — reference only.
+Status: M0 un-break is committed (57ec95c) and verified headless (tests/SmokeM0.tscn 17/17,
+tests/Soak.tscn 60 s clean). Sam's M0 gate playtest is pending. DO NOT start M1 (portrait/touch)
+until Claudinho logs the gate as passed. Your 2026-07-09 NEEDS_HELP is resolved by this.

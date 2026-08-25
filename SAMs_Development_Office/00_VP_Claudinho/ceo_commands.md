@@ -146,3 +146,18 @@ pay that off as quick as possible)."
    lane E, can run as long as needed) → 1.0 when ready. Iron rule unchanged: NO
    paid EA before the fest or Next Fest is burned forever.
 Priority: high, standing.
+
+---
+## 2026-08-25 — CEO DIRECTIVE (via Cowork session): HAMSTER SURVIVOR MOBILE REPO LOCATION
+Sam's words: "Claudinho make sure you remember this! the mobile code now lives in
+`sams-dev-office/Hamster-Survivor-Mobile`"
+1. **Hamster Survivor MOBILE** (iOS + Android port, Godot 4.7, portrait, ads-first) =
+   https://github.com/sams-dev-office/Hamster-Survivor-Mobile (private, branch `master`).
+   Local on Sam's Mac: `~/Dev/Hamster-Survivor-Mobile`. This is the ACTIVE Hamster Survivor codebase.
+2. **Hamster Survivor DESKTOP** (original prototype, frozen reference) =
+   https://github.com/sams-dev-office/Hamster-Survivor. Do not develop there; cherry-pick by hand only.
+3. Supersedes the brief's "one repo, `mobile` branch" ruling (decision table in the mobile repo's CLAUDE.md).
+4. Neo: ALL Hamster Survivor fires target the mobile repo. Read its `CLAUDE.md` first, then `docs/TODO.md`.
+   State: M0 un-break committed (`57ec95c`), verified headless; awaiting Sam's M0 gate playtest. M1 does not start before that gate.
+5. Claudinho: pin this (policy_pins.md), route to Neo's inbox, close Neo's stale 2026-07-09 NEEDS_HELP.
+Priority: high, standing.  [DONE 2026-08-25 15:40 — pinned, routed, NEEDS_HELP resolved in-session]

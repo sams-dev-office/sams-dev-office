@@ -40,3 +40,9 @@ routed with the expert persona + snippets in
 `animal-kart/docs/GODOT_MOVEMENT_KNOWLEDGE.md` SECTION 7 / T4 (includes
 FOLLOW_PATH workflow, wheel-spin drivers, Rigacar notes + field-note
 corrections). Neo adopts it verbatim; Claudinho references it when routing.
+
+## PIN 2026-08-25 — Hamster Survivor repo locations (CEO order)
+- MOBILE (active): https://github.com/sams-dev-office/Hamster-Survivor-Mobile — `master`. Local `~/Dev/Hamster-Survivor-Mobile`.
+- DESKTOP (frozen reference): https://github.com/sams-dev-office/Hamster-Survivor.
+- Every agent touching Hamster Survivor reads the mobile repo's `CLAUDE.md` (decisions, rules, milestones) before acting. Neo's task list = `docs/TODO.md` there.
+- The `03_Neo_Code/hamster_survivor/` folder in this office repo holds ONLY logs/notes — never game code.

@@ -23,3 +23,9 @@ Godot 4 for Hamster Survivor — 2D-first, free, exports to HTML5/desktop/mobile
 - No commit — nothing to commit.
 
 Handoff to tomorrow 10:30: unblock decision above, then scaffold + verify.
+
+---
+## RESOLVED 2026-08-25 (CEO order via Cowork session)
+Repo now exists: https://github.com/sams-dev-office/Hamster-Survivor-Mobile (Godot 4.7). Desktop
+reference: https://github.com/sams-dev-office/Hamster-Survivor. See inbox_from_vp.md 2026-08-25 and
+policy_pins.md PIN 2026-08-25. Hamster Defense repo location: still unanswered here — ask Sam if needed.
