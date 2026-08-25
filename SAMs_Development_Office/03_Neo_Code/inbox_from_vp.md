@@ -153,3 +153,11 @@ Desktop repo sams-dev-office/Hamster-Survivor is frozen — reference only.
 Status: M0 un-break is committed (57ec95c) and verified headless (tests/SmokeM0.tscn 17/17,
 tests/Soak.tscn 60 s clean). Sam's M0 gate playtest is pending. DO NOT start M1 (portrait/touch)
 until Claudinho logs the gate as passed. Your 2026-07-09 NEEDS_HELP is resolved by this.
+
+---
+2026-08-25 16:05 (CEO via Cowork session, routed by Claudinho) — HAMSTER SURVIVOR M1 ALL-OFFICE PUSH, PRIORITY HIGH:
+M0 gate is SIGNED. Read the master brief FIRST:
+  _meetings/inbox/2026-08-25_from-Sam-CEO_to-ALL_hamster-survivor-M1-mobile-push.md
+Then the mobile repo's CLAUDE.md (https://github.com/sams-dev-office/Hamster-Survivor-Mobile).
+NEO: all code, blocks 1–6 in order; block 1 (portrait + TouchInput + viewport spawner + on-screen pause) is your next fire. Verify headless, keep tests/SmokeM0 green, add tests/SmokeM1. >100 lines → test-build note to Sam via Claudinho.
+Target for the whole push: 2026-09-22. Log a HANDOFF block every fire; blockers → NEEDS_HELP.md + note to Claudinho.

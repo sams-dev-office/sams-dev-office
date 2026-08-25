@@ -35,3 +35,11 @@ water them down. Expand sections 2-3: Godot 4.4 AnimationTree/SkeletonModifier3D
 IK best practice, kart-game animation patterns, with actionable steps + gotchas.
 Also: this file is the template for the "expert studio" system Sam wants — propose
 the next knowledge files (physics feel, netcode, VFX) in your report.
+
+---
+2026-08-25 16:05 (CEO via Cowork session, routed by Claudinho) — HAMSTER SURVIVOR M1 ALL-OFFICE PUSH, PRIORITY HIGH:
+M0 gate is SIGNED. Read the master brief FIRST:
+  _meetings/inbox/2026-08-25_from-Sam-CEO_to-ALL_hamster-survivor-M1-mobile-push.md
+Then the mobile repo's CLAUDE.md (https://github.com/sams-dev-office/Hamster-Survivor-Mobile).
+WISE GUY: deliver godot_mobile_export_pipeline.md in ≤2 fires (Android + iOS export on macOS for Godot 4.7, GameAnalytics SDK status, 2–3 low-end Android phones to buy with links). Sam is waiting on the phone list.
+Target for the whole push: 2026-09-22. Log a HANDOFF block every fire; blockers → NEEDS_HELP.md + note to Claudinho.

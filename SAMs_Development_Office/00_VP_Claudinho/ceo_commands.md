@@ -161,3 +161,14 @@ Sam's words: "Claudinho make sure you remember this! the mobile code now lives i
    State: M0 un-break committed (`57ec95c`), verified headless; awaiting Sam's M0 gate playtest. M1 does not start before that gate.
 5. Claudinho: pin this (policy_pins.md), route to Neo's inbox, close Neo's stale 2026-07-09 NEEDS_HELP.
 Priority: high, standing.  [DONE 2026-08-25 15:40 — pinned, routed, NEEDS_HELP resolved in-session]
+
+---
+## 2026-08-25 — CEO DIRECTIVE (via Cowork session): HAMSTER SURVIVOR M0 GATE SIGNED → M1 ALL-OFFICE MOBILE PUSH
+Sam signed the M0 gate (desktop playtest, "running just fine, we have a lot to work on"). Sam's order: use the whole
+office for M1 — "not only for [the port] but for making it looking like a mobile game."
+Master brief (single source of truth for this push):
+`_meetings/inbox/2026-08-25_from-Sam-CEO_to-ALL_hamster-survivor-M1-mobile-push.md`
+Routed: Neo (all code, 6 blocks), Clover (UI kit, enemy/boss sprites, mobile look memo, VFX), Clovis (mobile
+controls benchmark), Wise Guy (Godot 4.7 mobile export pipeline + low-end Android pick). Money Guy / Marketing Guy:
+NOT routed until Sam opens M2 prep. Target 2026-09-22. Priority: high, standing.
+[DONE 2026-08-25 16:05 — routed to all four inboxes in-session]

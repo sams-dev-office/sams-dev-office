@@ -57,3 +57,11 @@ Priority: Item 1 first (highest revenue confidence), Item 2 second.
 
 > CLOVER ACK 2026-07-11: Animal Kart directive received. First deliverable shipped same night: track_map_reference.md (CEO-commissioned MK/CTR track-map research). Hamster prompt approvals + Marketing Guy items PARKED per hold.
 ## 2026-07-16 MOVEMENT INITIATIVE (from Sam via Claude — details in 00_VP_Claudinho/ceo_commands.md 2026-07-16 entry)
+
+---
+2026-08-25 16:05 (CEO via Cowork session, routed by Claudinho) — HAMSTER SURVIVOR M1 ALL-OFFICE PUSH, PRIORITY HIGH:
+M0 gate is SIGNED. Read the master brief FIRST:
+  _meetings/inbox/2026-08-25_from-Sam-CEO_to-ALL_hamster-survivor-M1-mobile-push.md
+Then the mobile repo's CLAUDE.md (https://github.com/sams-dev-office/Hamster-Survivor-Mobile).
+CLOVER: batch A (portrait UI kit first tranche) is your next fire — it blocks Neo's screen re-author. Then B (enemy + boss single sprites), C (mobile look memo), D (VFX). Locked style: ART_STYLE.md + assets/style_ref/style_ref_v2_*. Sam approves A and B before integration.
+Target for the whole push: 2026-09-22. Log a HANDOFF block every fire; blockers → NEEDS_HELP.md + note to Claudinho.
